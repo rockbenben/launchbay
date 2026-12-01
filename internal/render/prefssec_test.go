@@ -39,3 +39,23 @@ func Test分节线只有一份(t *testing.T) {
 		t.Error("缺少共用的 prefs-sec 标题样式")
 	}
 }
+
+func TestThemeToggleAndPrefsSecStyle(t *testing.T) {
+	appCSS := stripCSSComments(readWeb(t, "web/app.css"))
+	toggle := extractRule(appCSS, "button.badge.theme-quick{")
+	if toggle == "" {
+		t.Fatal("app.css 里找不到 button.badge.theme-quick")
+	}
+	if !strings.Contains(toggle, "justify-content:center") {
+		t.Errorf("button.badge.theme-quick 缺少 justify-content:center：%s", toggle)
+	}
+
+	baseCSS := stripCSSComments(readWeb(t, "web/base.css"))
+	sec := extractRule(baseCSS, "#prefs-pane-look .prefs-sec{")
+	if sec == "" {
+		t.Fatal("base.css 里找不到 #prefs-pane-look .prefs-sec")
+	}
+	if strings.Contains(sec, "background:var(--surface)") {
+		t.Errorf("#prefs-pane-look .prefs-sec 不应带 var(--surface) 底色：%s", sec)
+	}
+}

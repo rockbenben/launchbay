@@ -303,8 +303,8 @@ button.danger:hover{background:var(--bad);border-color:var(--bad);opacity:.9}
 .prefs h3.prefs-sec{margin:6px 0 -4px;font-size:15px;font-weight:650;color:var(--ink);border-top:1px solid var(--line);padding-top:14px}
 .prefs h3.prefs-sec:first-of-type{border-top:0;padding-top:0}
 #prefs-pane-look{gap:10px}
-#prefs-pane-look .prefs-sec{margin-block:12px 0;padding:7px 10px;border:0;border-radius:8px;
-  background:var(--surface);color:var(--ink2);font-size:13px;line-height:1.4}
+#prefs-pane-look .prefs-sec{margin-block:16px 0;padding:0 0 6px;border:0;border-bottom:1px solid var(--line);
+  color:var(--ink2);font-size:13px;line-height:1.4}
 #prefs-pane-look .prefs-sec:first-child{margin-block-start:0}
 #prefs-pane-look .prefs-sec+.prefs-row{border-top:0;padding-top:2px}
 .prefs-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;padding:12px 0 0;border-top:1px solid var(--line)}

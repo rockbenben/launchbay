@@ -414,8 +414,39 @@
   const isLightNow = () => currentTheme() === 'light' || (currentTheme() === 'auto' && colorPreference.matches);
   const themeBtn = $('#lb-theme-quick');
   themeBtn.title = themeBtn.getAttribute('aria-label');
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const makeThemeIcon = (lightNow) => {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'theme-ico');
+    svg.setAttribute('width', '18');
+    svg.setAttribute('height', '18');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    if (lightNow) {
+      const p = document.createElementNS(SVG_NS, 'path');
+      p.setAttribute('d', 'M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z');
+      svg.appendChild(p);
+    } else {
+      const c = document.createElementNS(SVG_NS, 'circle');
+      c.setAttribute('cx', '12');
+      c.setAttribute('cy', '12');
+      c.setAttribute('r', '4');
+      svg.appendChild(c);
+      for (const [x1, y1, x2, y2] of [
+        [12, 2, 12, 4], [12, 20, 12, 22], [4.93, 4.93, 6.34, 6.34], [17.66, 17.66, 19.07, 19.07],
+        [2, 12, 4, 12], [20, 12, 22, 12], [4.93, 19.07, 6.34, 17.66], [17.66, 6.34, 19.07, 4.93],
+      ]) {
+        const l = document.createElementNS(SVG_NS, 'line');
+        l.setAttribute('x1', String(x1)); l.setAttribute('y1', String(y1));
+        l.setAttribute('x2', String(x2)); l.setAttribute('y2', String(y2));
+        svg.appendChild(l);
+      }
+    }
+    return svg;
+  };
   const paintThemeBtn = () => {
-    themeBtn.textContent = isLightNow() ? '☾' : '☀';
+    themeBtn.replaceChildren(makeThemeIcon(isLightNow()));
   };
   function setPageTheme(theme) {
     if (theme === 'auto') delete document.documentElement.dataset.theme;
