@@ -621,10 +621,9 @@
     url: fUrl.value,
     desc: fDesc.value,
     iconValue: fIcon.value,
-    iconImg: addSiteIcon?.previewSrc?.() || '',
+    iconImg: addSiteIcon?.previewSrc(),
   });
   addSiteIcon = siteIconControls(fIcon, fUrl, () => !sheet.hidden, refreshAddPreview);
-  fUrl.addEventListener('input', refreshAddPreview);
   fTitle.addEventListener('input', refreshAddPreview);
   fDesc.addEventListener('input', refreshAddPreview);
   fIcon.addEventListener('change', refreshAddPreview);
@@ -1374,8 +1373,8 @@
       });
     }
     address.addEventListener('input', () => {
-      resetSite();
       syncDownload();
+      resetSite();
     });
     select.addEventListener('change', () => {
       upload = null;
@@ -1393,13 +1392,13 @@
         status, fileInput, downloadHint,
       ]),
       syncDownload,
-      previewSrc: () => resolvedIcon || status.querySelector('img')?.getAttribute('src') || '',
+      previewSrc: () => resolvedIcon,
       pending: () => upload?.promise || (request?.pending && request.url === bookmarkAddress(address.value) ? request.promise : null),
       load,
       reset: () => {
         upload = null;
-        resetSite();
         syncDownload();
+        resetSite();
       },
     };
   }
@@ -1539,7 +1538,7 @@
     });
     grid.addEventListener('click', (e) => {
       const tile = e.target.closest('.icpick-tile');
-      if (tile) pickIcon(tile.dataset.icon);
+      if (tile) pickIcon(tile);
     });
     // 滚到底就再要一页（浏览视图）。搜索视图下不翻——那一屏是"你搜到的那些"。
     grid.addEventListener('scroll', () => {
@@ -1803,10 +1802,11 @@
     else show('');
   }
 
-  function pickIcon(name) {
+  function pickIcon(tile) {
     const sel = iconPick.sel;
+    const name = tile.dataset.icon;
     if (!sel || !name) return;
-    const svg = iconPick.panel?.querySelector(`.icpick-tile[data-name="${CSS.escape(name)}"] svg`);
+    const svg = tile.querySelector('svg');
     if (svg) pickedIconSvgs.set(name, svg.cloneNode(true));
     // 图库给的名字多半不在 resolve 的候选里（候选至多 5 条），所以要自己补一颗
     if (![...sel.options].some((o) => o.value === name)) {
@@ -2138,6 +2138,7 @@
     const url = bookmarkAddress(fUrl.value);
     fUrl.value = url;
     addSiteIcon.syncDownload();
+    refreshAddPreview();
     const seq = ++statusSeq;
     const gen = sheetGen;
     if (!url) return;
@@ -2415,8 +2416,10 @@
         }
         if (meta && meta.desc && !fDesc.value.trim()) fDesc.value = meta.desc;
         if (meta && meta.favicon && !iconTouched && !fIcon.value) {
+          addSiteIcon.syncDownload(meta.favicon);
           fillIconChoices(fIcon, meta.iconCandidates, 'auto');
         }
+        refreshAddPreview();
       } finally {
         fUrl.readOnly = wasReadOnly;
         saveBtn.disabled = moreBtn.disabled = false;
@@ -2447,6 +2450,7 @@
       if (keepOpen) {
         for (const f of [fUrl, fWan, fTitle, fDesc]) f.value = '';
         addSiteIcon.syncDownload();
+        refreshAddPreview();
       } else {
         sheet.hidden = true;
         syncTrap();
@@ -3671,13 +3675,12 @@
       url: u.value,
       desc: d.value,
       iconValue: ic.value,
-      iconImg: siteIcon?.previewSrc?.() || existingImg,
+      iconImg: siteIcon?.previewSrc(),
       fallbackSvg: ic.value === curIcon ? existingSvg : null,
     });
     siteIcon = siteIconControls(ic, u, () => form.isConnected, refreshEditPreview);
     if (curIcon === 'auto') siteIcon.syncDownload(existingImg);
     n.addEventListener('input', refreshEditPreview);
-    u.addEventListener('input', refreshEditPreview);
     d.addEventListener('input', refreshEditPreview);
     ic.addEventListener('change', refreshEditPreview);
     refreshEditPreview();

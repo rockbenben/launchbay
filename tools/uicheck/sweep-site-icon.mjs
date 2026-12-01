@@ -102,9 +102,30 @@ try {
   assert.equal(await c.run(`document.querySelector('${addIconSource}').href`), 'https://example.net/favicon.ico');
   assert.equal(await backupHidden(), false);
   assert.equal(await c.run("performance.getEntriesByType('resource').some(e => e.name.endsWith('/api/v1/icons/fallback'))"), false);
+  await c.ev("[...document.querySelectorAll('#lb-sheet button')].find(button => button.textContent.includes('图标库')).click()");
+  const unusedTile = `[...document.querySelectorAll('.icpick-tile')].find(tile =>
+    tile.querySelector('svg') && !document.querySelector('li[data-icon-name="' + CSS.escape(tile.dataset.icon) + '"]'))`;
+  assert.equal(await waitFor(c, `!!(${unusedTile})`), true);
+  assert.equal(await c.ev(`
+    const tile = ${unusedTile};
+    const svg = tile.querySelector('svg');
+    tile.click();
+    return document.getElementById('lb-icon').value === tile.dataset.icon &&
+      svg.isEqualNode(document.querySelector('#lb-sheet .sheet-preview svg'));
+  `), true);
   await c.ev("document.querySelector('#lb-sheet button.close').click()");
   await c.ev("document.querySelector('li[data-item=site-icon-test] button.pencil').click()");
   assert.equal(await c.run("document.querySelector('.inline-edit .site-icon-field a').getAttribute('href')"), newIcon);
+  const editPreviewIcon = ".inline-edit .sheet-preview img";
+  assert.equal(await c.run(`document.querySelector('${editPreviewIcon}')?.getAttribute('src')`), newIcon);
+  assert.equal(await c.ev(`
+    const input = document.querySelector('.inline-edit input[name=url]');
+    input.value = 'https://example.net/docs';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return !document.querySelector('${editPreviewIcon}') && !!document.querySelector('.inline-edit .sheet-preview .ic');
+  `), true);
+  await c.ev("document.querySelector('.inline-edit button[type=submit] + button').click()");
+  await c.ev("document.querySelector('li[data-item=site-icon-test] button.pencil').click()");
   const setIconFile = (name, content) => c.ev(`{
     const input = document.querySelector('.inline-edit input[type=file]');
     const transfer = new DataTransfer();
@@ -166,7 +187,19 @@ try {
   await c.ev("document.querySelector('.inline-edit button[type=submit]').click()");
   assert.equal(await waitFor(c, "document.querySelector('li[data-item=backup-icon-test] .ic-img')?.naturalWidth === 64"), true);
   assert.equal(await revision(), rev + 2);
-  console.log('PASS site icon: backup selection and upload both preview before saving');
+
+  await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `{
+    const original = window.fetch;
+    window.fetch = (path, options) => path === '/api/v1/resolve'
+      ? Promise.resolve(Response.json({ kind: 'target-unreachable' }, { status: 502 }))
+      : original(path, options);
+  }` });
+  const bookmarkletParams = new URLSearchParams({ add: 'https://example.net/docs', t: 'Bookmarklet preview' });
+  await c.send('Page.navigate', { url: srv + '/?' + bookmarkletParams });
+  assert.equal(await waitFor(c, "!!document.querySelector('#lb-sheet .sheet-status.bad:not(:empty)')"), true);
+  assert.equal(await c.run("document.querySelector('#lb-sheet .sheet-preview b').textContent"), 'Bookmarklet preview');
+  assert.equal(await c.run("document.querySelector('#lb-sheet .sheet-preview i').textContent"), 'example.net');
+  console.log('PASS site icon: upload, fallback, library, changed address and bookmarklet previews');
 } finally {
   site.close();
   await c.close();
