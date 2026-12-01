@@ -2355,19 +2355,18 @@
     // 搜索结果页与「保存并继续」之后，卡片都可能比实际书签少。
     if (editingPending || savedKeepOpen || new URLSearchParams(location.search).has('q')) {
       if (savedGroupsRead?.gen !== sheetGen || savedGroupsRead.rev !== rev) {
-        const request = fetch('/api/v1/data?profile=' + encodeURIComponent(profile), {
-          credentials: 'same-origin', headers: { Accept: 'application/json' },
-        }).then(async (r) => r.ok ? (await r.json()).data.groups : null).catch(() => null);
+        const request = readProfileData().catch(() => null);
         savedGroupsRead = { gen: sheetGen, rev, request };
       }
       const read = savedGroupsRead;
-      const groups = await read.request;
-      if (groups) {
+      const current = await read.request;
+      if (current) {
+        const groups = current.data.groups;
         for (const group of groups) {
           const item = (group.items || []).find(matches);
           if (!item) continue;
           const li = listOf(group.id)?.querySelector('li[data-item="' + item.id + '"]');
-          return { item, gid: group.id, title: group.title, li, groups };
+          return { item, gid: group.id, title: group.title, li, groups, expectedRev: current.rev };
         }
         return null;
       }
@@ -2427,15 +2426,7 @@
     const match = await findSavedBookmark(url);
     if (gen !== sheetGen || sheet.hidden || url !== fUrl.value.trim()) return;
     if (match) {
-      if (editingPending) {
-        const { key } = editingPending;
-        const pending = readQueue().find((entry) => queueKey(entry) === key);
-        if (pending && match.gid === fGroup.value && match.item.url === url && pending.value.url === url &&
-            writeQueue(readQueue().filter((entry) => queueKey(entry) !== key))) {
-          editingPending = null;
-          paintQueue();
-        }
-      }
+      // 查重只给出编辑入口。没有保存表单输入时保留原待办。
       // 这一次预填已经用掉了（地址就在这一份里），别让它留在地址栏里等刷新重开。
       clearAddQuery();
       showSavedBookmark(match);
@@ -2659,7 +2650,7 @@
     refreshAddPreview();
   }
 
-  async function readQueueTarget() {
+  async function readProfileData() {
     let res;
     try {
       res = await fetch('/api/v1/data?profile=' + encodeURIComponent(profile),
@@ -2677,7 +2668,7 @@
     if (replaying || !sheet.hidden) return;
     let cur;
     let warning;
-    try { cur = await readQueueTarget(); }
+    try { cur = await readProfileData(); }
     catch (e) { warning = e.message; }
     if (replaying || !sheet.hidden || !readQueue().some((e) => queueKey(e) === queueKey(entry))) return;
     if (cur) {
@@ -2779,7 +2770,7 @@
     let done = 0;
     let warning = '';
     try {
-      const cur = await readQueueTarget();
+      const cur = await readProfileData();
       let replayRev = cur.rev;
       const groups = new Map(cur.data.groups.map((g) => [g.id, new Map(g.items.map((it) => [it.id, it.url]))]));
       for (const entry of q) {
@@ -3358,9 +3349,9 @@
     return groupTitle(group.dataset.gid);
   }
 
-  async function applyOps(ops, what, onError) {
+  async function applyOps(ops, what, onError, expectedRev = rev) {
     try {
-      const r = await api('/api/v1/batch', { profile, expectedRev: rev, by: 'web', ops });
+      const r = await api('/api/v1/batch', { profile, expectedRev, by: 'web', ops });
       rev = r.rev;
       return true;
     } catch (e) {
@@ -3827,7 +3818,7 @@
     opener.focus();
   }
 
-  function editItem({ item, gid, li, groups }, opener) {
+  function editItem({ item, gid, li, groups, expectedRev = rev }, opener) {
     if (openEdit?.opener === opener) return;
     if (openEdit) closeEdit();
     const { name, url, desc = '', icon: curIcon = '' } = item;
@@ -3877,7 +3868,7 @@
         if (await applyOps(ops, what, (message) => {
           feedback.textContent = message;
           feedback.scrollIntoView({ block: 'nearest' });
-        })) reloadKeepingPlace();
+        }, expectedRev)) reloadKeepingPlace();
       } finally {
         saving = save.disabled = del.disabled = false;
       }

@@ -107,6 +107,49 @@ try {
   assert.equal(pending.issue, 'app.offline.occupied');
   assert.equal(pending.edit, true);
   process.stdout.write('PASS an occupied ID takes precedence over another bookmark matching the URL\n');
+
+  const openPending = async () => {
+    await ev(`document.querySelector('#lb-q').click();
+      document.querySelector('#lb-qlist li button').click();`);
+    assert.ok(await waitFor(browser, "!document.querySelector('#lb-sheet').hidden"));
+  };
+  const submitPendingWithDuplicate = async () => {
+    await ev(`document.querySelector('#lb-sheet button[type=submit]').click();`);
+    assert.ok(await waitFor(browser, "document.activeElement.matches('#lb-sheet .saved-bookmark button')"));
+  };
+
+  await goHome(browser, srv, login);
+  await openPending();
+  await ev("document.querySelector('#lb-title').value = 'Unsaved pending title';");
+  await submitPendingWithDuplicate();
+  assert.equal(await run("document.querySelector('#lb-title').value"), 'Unsaved pending title');
+  assert.deepEqual(await run("JSON.parse(localStorage.getItem('lb-queue-dad'))"), [pending],
+    'Submitting a duplicate URL from the recovery form must keep the occupied pending entry');
+  process.stdout.write('PASS manual duplicate submission preserves the occupied pending entry\n');
+
+  await goHome(browser, srv, login);
+  const auth = { Authorization: 'Bearer ' + writer };
+  const current = await fetch(srv + '/api/v1/data?profile=dad', { headers: auth }).then((r) => r.json());
+  const concurrent = await fetch(srv + '/api/v1/batch', {
+    method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      profile: 'dad', by: 'web', expectedRev: current.rev,
+      ops: [{ op: 'set', path: 'groups/tiles-1/items/it-tiles-1-2/name', value: 'Fresh duplicate title' }],
+    }),
+  });
+  assert.equal(concurrent.status, 200);
+  assert.notEqual(await run(`document.querySelector('li[data-item="it-tiles-1-2"] b').textContent`), 'Fresh duplicate title',
+    'The card must still show the old revision');
+  await openPending();
+  await submitPendingWithDuplicate();
+  await ev("document.querySelector('#lb-sheet .saved-bookmark button').click();");
+  assert.equal(await run("document.querySelector('.inline-edit input[name=name]').value"), 'Fresh duplicate title');
+  await ev(`document.querySelector('.inline-edit input[name=name]').value = 'Saved from duplicate hint';
+    document.querySelector('.inline-edit button[type=submit]').click();`);
+  assert.ok(await waitFor(browser, `document.querySelector('li[data-item="it-tiles-1-2"] b')?.textContent === 'Saved from duplicate hint'`),
+    'The duplicate editor must save using the revision of the bookmark it displayed');
+  assert.deepEqual(await run("JSON.parse(localStorage.getItem('lb-queue-dad'))"), [pending]);
+  process.stdout.write('PASS the duplicate editor uses its loaded revision without clearing the pending entry\n');
 } finally {
   await browser.close();
 }
