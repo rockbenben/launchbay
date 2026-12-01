@@ -113,6 +113,9 @@ html[data-bg-tone=light]{--bg-ink:#000;--bg-hover:rgba(255,255,255,.12);--bg-lin
 }
 html[data-bg-tone] .bookmark-header{background:var(--page-bg)}
 html[data-bg-tone] .bookmark-header::after{border-bottom-color:var(--bg-line)}
+@media (min-width:1101px){
+  html[data-bg-tone] .side .drawer{background:var(--bg)}
+}
 html[data-bg-tone] .bookmark-header h1,
 html[data-bg-tone] .shell>main section[data-gid]>h2,
 html[data-bg-tone] .feat-g,

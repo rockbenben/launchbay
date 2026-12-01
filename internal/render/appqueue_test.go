@@ -23,10 +23,10 @@ func Test离线待办_网络错误也进队列且重放对账(t *testing.T) {
 		"if (!enqueue({ gid: g.gid, ops: g.ops, value })) {",
 		"app.netQueued",
 		"app.offline.retry",
-		// 重放对账：同 id 已在且 URL 相同 → 算已到；同组同 URL → 也算已到；
+		// 重放对账：同 id 不同 URL → 保留冲突；同 id 同 URL 或同组同 URL → 算已到；
 		// 组已在就跳过建组那一条 op。
-		"if (items?.has(entry.value.id)) {",
-		"if (items && [...items.values()].includes(entry.value.url)) {",
+		"if (existingURL !== undefined && existingURL !== entry.value.url) {",
+		"if (existingURL === entry.value.url || (items && [...items.values()].includes(entry.value.url))) {",
 		"const ops = items ? [] : (entry.ops || []);",
 	} {
 		if !strings.Contains(src, want) {

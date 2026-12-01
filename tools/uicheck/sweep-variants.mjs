@@ -777,7 +777,7 @@ await step('键盘 → 命令面板保留输入法按键、Ctrl+回车另开标�
   outcome: (inv, d, res) => String(res) === '{"opened":true,"ime":true,"background":true,"restored":true}'
     ? [] : [`命令面板的按键行为异常：${res}`] });
 
-await step('密集视图 → 深浅主题搭配反色背景时书签仍可读', async () => {
+await step('自定义背景 → 密集视图书签和桌面侧栏分组仍可读', async () => {
   const postForm = async (url, body) => run(`fetch(${JSON.stringify(url)}, {
     method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
     body: ${JSON.stringify(body)}
@@ -804,6 +804,37 @@ await step('密集视图 → 深浅主题搭配反色背景时书签仍可读', 
           && style.color !== style.backgroundColor;
       })()`);
       if (!visible) problems.push(`密集视图的书签缺少可读底板：${theme} / ${color}`);
+    }
+    for (const [theme, color] of [['light', '#57544c'], ['dark', '#a5a39b']]) {
+      if (!await postForm('/prefs', 'view=groups&layout=sidebar&theme=' + theme) ||
+          !await postForm('/prefs/background', 'color=' + encodeURIComponent(color))) {
+        problems.push(`保存侧栏对比度测试设置失败：${theme} / ${color}`);
+        continue;
+      }
+      await goHome();
+      const readable = await run(`(() => {
+        const drawer = document.querySelector('.side .drawer');
+        const link = drawer?.querySelector('.gnav a:not(:hover):not([aria-current])');
+        const count = link?.querySelector('.cnt');
+        if (innerWidth < 1101 || !count || !document.documentElement.dataset.bgTone) return false;
+        const rgb = (value) => value.match(/[\\d.]+/g).slice(0, 3).map(Number);
+        const luminance = (rgb) => rgb.map((v) => {
+          const channel = v / 255;
+          return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+        }).reduce((sum, channel, i) => sum + channel * [0.2126, 0.7152, 0.0722][i], 0);
+        const backdrop = [link, drawer, document.documentElement]
+          .map((el) => getComputedStyle(el).backgroundColor).find((color) => color !== 'rgba(0, 0, 0, 0)');
+        const background = rgb(backdrop);
+        return [link, count].every((el) => {
+          const style = getComputedStyle(el);
+          const opacity = Number(style.opacity);
+          const foreground = rgb(style.color).map((v, i) => v * opacity + background[i] * (1 - opacity));
+          const a = luminance(foreground) + 0.05;
+          const b = luminance(background) + 0.05;
+          return Math.max(a, b) / Math.min(a, b) >= 4.5;
+        });
+      })()`);
+      if (!readable) problems.push(`桌面侧栏的分组名称或计数对比度不足：${theme} / ${color}`);
     }
   } finally {
     await postForm('/prefs/background', 'color=');

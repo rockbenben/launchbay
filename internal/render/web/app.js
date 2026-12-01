@@ -2428,7 +2428,7 @@
     if (gen !== sheetGen || sheet.hidden || url !== fUrl.value.trim()) return;
     if (match) {
       if (editingPending) {
-        const key = editingPending;
+        const { key } = editingPending;
         const pending = readQueue().find((entry) => queueKey(entry) === key);
         if (pending && match.gid === fGroup.value && match.item.url === url && pending.value.url === url &&
             writeQueue(readQueue().filter((entry) => queueKey(entry) !== key))) {
@@ -2528,12 +2528,12 @@
     say(T('app.saving'), 'busy');
     try {
       const r = await api('/api/v1/batch', {
-        profile, expectedRev: rev, by: 'web',
+        profile, expectedRev: editingPending?.rev ?? rev, by: 'web',
         ops: [...g.ops, { op: 'add', path: 'groups/' + g.gid + '/items', value }],
       });
       rev = r.rev; // 同一页再存第二条要拿新的 rev，否则下一条必然 409
       if (editingPending) {
-        const key = editingPending;
+        const { key } = editingPending;
         editingPending = null;
         if (!writeQueue(readQueue().filter((entry) => queueKey(entry) !== key))) {
           showBanner(T('app.offline.cleanup'), 'warn');
@@ -2575,8 +2575,9 @@
       // 就跳过，所以"存了但没收到 200"不会写成第二条，也不会丢掉这次输入。
       if (e.network) {
         if (editingPending) {
-          const pending = readQueue().map((entry) => queueKey(entry) === editingPending
-            ? { ...entry, key: editingPending, gid: g.gid, ops: g.ops, value, issue: undefined, edit: false }
+          const { key } = editingPending;
+          const pending = readQueue().map((entry) => queueKey(entry) === key
+            ? { ...entry, key, gid: g.gid, ops: g.ops, value, issue: undefined, edit: false }
             : entry);
           say(T(writeQueue(pending) ? 'app.netErr' : 'app.offline.storage'), 'bad');
           return;
@@ -2680,13 +2681,13 @@
     catch (e) { warning = e.message; }
     if (replaying || !sheet.hidden || !readQueue().some((e) => queueKey(e) === queueKey(entry))) return;
     if (cur) {
-      rev = cur.rev;
       const create = [...fGroup.options].find((o) => o.value === NEW_GROUP);
       fGroup.replaceChildren(...cur.data.groups.map((g) =>
         el('option', { value: g.id, text: groupLabel(g.id, g.title) })), create);
     }
     openSheet(true, entry.gid);
-    editingPending = queueKey(entry);
+    // 正文仍是旧版，最新版本号只用于这次待办编辑。
+    editingPending = { key: queueKey(entry), rev: cur?.rev ?? rev };
     if (![...fGroup.options].some((o) => o.value === entry.gid)) {
       const group = entry.ops?.[0]?.value;
       fGroup.value = NEW_GROUP;
@@ -2779,18 +2780,19 @@
     let warning = '';
     try {
       const cur = await readQueueTarget();
-      rev = cur.rev;
+      let replayRev = cur.rev;
       const groups = new Map(cur.data.groups.map((g) => [g.id, new Map(g.items.map((it) => [it.id, it.url]))]));
       for (const entry of q) {
         const key = queueKey(entry);
         const items = groups.get(entry.gid);
-        if (items && [...items.values()].includes(entry.value.url)) {
-          results.set(key, null);
-          done++;
+        const existingURL = items?.get(entry.value.id);
+        if (existingURL !== undefined && existingURL !== entry.value.url) {
+          results.set(key, { ...entry, issue: 'app.offline.occupied', edit: true });
           continue;
         }
-        if (items?.has(entry.value.id)) {
-          results.set(key, { ...entry, issue: 'app.offline.occupied', edit: true });
+        if (existingURL === entry.value.url || (items && [...items.values()].includes(entry.value.url))) {
+          results.set(key, null);
+          done++;
           continue;
         }
         const ops = items ? [] : (entry.ops || []);
@@ -2801,11 +2803,11 @@
         if (entry.edit && (automatic || entry.issue !== 'app.offline.conflict')) continue;
         try {
           const r = await api('/api/v1/batch', {
-            profile, expectedRev: rev, by: 'web',
+            profile, expectedRev: replayRev, by: 'web',
             ops: [...ops, { op: 'add', path: 'groups/' + entry.gid + '/items', value: entry.value }],
           });
           if (!Number.isInteger(r.rev)) { warning = T('app.netErr'); break; }
-          rev = r.rev;
+          replayRev = r.rev;
           if (!items) groups.set(entry.gid, new Map());
           groups.get(entry.gid).set(entry.value.id, entry.value.url);
           results.set(key, null);

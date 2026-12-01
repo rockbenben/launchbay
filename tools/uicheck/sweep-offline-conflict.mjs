@@ -60,6 +60,19 @@ try {
   assert.ok(await waitFor(browser, `document.querySelector('#lb-sheet').hidden &&
     JSON.parse(localStorage.getItem('lb-queue-dad')).length === 1`),
     'Cancelling must keep the original pending entry');
+  await ev(`const originalFetch = window.fetch.bind(window);
+    window.fetch = async (path, options) => {
+      const response = await originalFetch(path, options);
+      if (path === '/api/v1/batch') window.staleCardStatus = response.status;
+      return response;
+    };
+    document.querySelector('li[data-item="it-tiles-1-1"] .pencil').click();
+    document.querySelector('.inline-edit input[name=name]').value = 'Stale edit';
+    document.querySelector('.inline-edit button[type=submit]').click();`);
+  assert.ok(await waitFor(browser, "window.staleCardStatus === 409 && !!document.querySelector('.inline-edit [role=alert]:not(:empty)')"),
+    'A card edit based on the stale DOM must still conflict after cancelling recovery. Status: ' +
+      await run('window.staleCardStatus'));
+  await ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));");
   await ev("document.querySelector('#lb-qlist button').click();");
   assert.ok(await waitFor(browser, "!document.querySelector('#lb-sheet').hidden"));
   await ev(`document.querySelector('#lb-title').value = 'Edited title';
@@ -75,6 +88,25 @@ try {
   assert.equal(saved[0].desc, 'Original notes');
   assert.ok(items.some((item) => item.name === 'Concurrent edit'));
   process.stdout.write('PASS offline queue conflict retains and saves the original inputs\n');
+
+  const occupied = {
+    id: 'it-tiles-1-1', name: 'Pending title', url: 'https://tiles-1.example.com/2',
+  };
+  await goHome(browser, srv, login);
+  await ev(`localStorage.setItem('lb-queue-dad', JSON.stringify([
+    {at:Date.now(), gid:'tiles-1', ops:[], value:${JSON.stringify(occupied)}},
+    {at:Date.now(), gid:'tiles-1', ops:[], value:{id:'older-id', name:'Already saved', url:${JSON.stringify(url)}}},
+  ]));`);
+  await goHome(browser, srv, login);
+  await ev(`document.querySelector('#lb-q').click();
+    document.querySelector('#lb-queue > button').click();`);
+  assert.ok(await waitFor(browser, `JSON.parse(localStorage.getItem('lb-queue-dad')).length === 1`),
+    'Replay must clear entries already saved under a different ID while retaining an occupied ID');
+  const [pending] = await run("JSON.parse(localStorage.getItem('lb-queue-dad'))");
+  assert.deepEqual(pending.value, occupied);
+  assert.equal(pending.issue, 'app.offline.occupied');
+  assert.equal(pending.edit, true);
+  process.stdout.write('PASS an occupied ID takes precedence over another bookmark matching the URL\n');
 } finally {
   await browser.close();
 }
