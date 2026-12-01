@@ -16,8 +16,8 @@
 .bookmark-header .link-mode[role=button]:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
 .bookmark-header .search{border-color:var(--line);background:var(--surface);box-shadow:none}
 .bookmark-header .search:focus-within{background:var(--card)}
-.bookmark-header .add{font-weight:600;background:var(--accent);color:var(--on-accent);border-color:var(--accent);box-shadow:var(--sh)}
-.bookmark-header .add:hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent);filter:brightness(.93)}
+.bookmark-header .add{font-weight:500;background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:none}
+.bookmark-header .add:hover{background:var(--card);border-color:var(--accent);color:var(--accent);filter:none}
 .bookmark-header nav>a:hover{background:var(--surface)}
 .bookmark-header .profmenu .badge{background:var(--surface)}
 .bookmark-header .profmenu .badge:hover{background:var(--card)}
