@@ -60,6 +60,19 @@ body:not([data-profile-view=dense]):not([data-profile-view=wall]) .shell>main se
   [data-profile-view=dense] .ic-box{width:18px;height:18px;border-radius:4px;background:none}
   [data-profile-view=dense] .ic-box :is(.ic,.ic-img,.ic-svg){width:15px;height:15px;border-radius:4px;font-size:9px}
 }
+body:not([data-profile-view=dense]) .tiles .plain{gap:2px 10px}
+body:not([data-profile-view=dense]) .tiles .plain>.ic-box{grid-column:1;grid-row:1 / span 2}
+body:not([data-profile-view=dense]) .tiles .plain>b{grid-column:2;grid-row:1;padding-top:1px}
+body:not([data-profile-view=dense]) .tiles .plain>.addr{grid-column:2;grid-row:2;margin-top:0}
+body:not([data-profile-view=dense]) .tiles .plain>.addr>.copybtn{margin-block:-6px}
+body:not([data-profile-view=dense]) .tiles .plain>.tags-row{grid-column:2;grid-row:3}
+@media (max-width:700px){
+  body:not([data-profile-view=dense]) .tiles .plain>.ic-box{grid-row:1}
+  body:not([data-profile-view=dense]) .tiles .plain>.addr,
+  body:not([data-profile-view=dense]) .tiles .plain>.tags-row{grid-column:1 / -1}
+  body:not([data-profile-view=dense]) .tiles .plain>.addr{margin-top:2px}
+  body:not([data-profile-view=dense]) .tiles .plain>.addr>.copybtn{margin-block:-4px}
+}
 
 .prefs-nav{padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .prefs-nav input:checked+label{background:var(--card);box-shadow:var(--sh)}
@@ -194,24 +207,23 @@ li[data-item].sel-mark .pick-chk{background:var(--accent);border-color:var(--acc
   .pick-chk{border-color:ButtonText;color:transparent;forced-color-adjust:none;background:ButtonFace}
   li[data-item].sel-mark .pick-chk{background:Highlight;border-color:Highlight;color:HighlightText}
 }
-.multi-toggle{display:grid;place-items:center;flex:0 0 auto;width:36px;height:36px;padding:0;
+.multi-toggle{display:grid;place-items:center;flex:0 0 auto;width:44px;height:44px;padding:0;
   background:transparent;border:1px solid transparent;border-radius:10px;color:var(--ink2);cursor:pointer;
   transition:color .14s ease,background .14s ease,border-color .14s ease}
-.multi-toggle::before{content:"";width:13px;height:13px;border:1.5px solid currentColor;border-radius:3.5px;grid-area:1/1}
-.multi-toggle::after{content:"";width:6px;height:3px;border:solid currentColor;border-width:0 0 1.6px 1.6px;
+.multi-toggle::before{content:"";width:15px;height:15px;border:1.8px solid currentColor;border-radius:4px;grid-area:1/1}
+.multi-toggle::after{content:"";width:7px;height:3.5px;border:solid currentColor;border-width:0 0 1.8px 1.8px;
   transform:translateY(-1px) rotate(-45deg);grid-area:1/1}
 .multi-toggle:hover,.multi-toggle:focus-visible{
   color:var(--ink);background:var(--surface);border-color:var(--line)}
 .multi-toggle[aria-pressed=true]{
   color:var(--accent);background:var(--accent-tint);border-color:var(--accent)}
-@media (pointer:coarse){.multi-toggle{width:36px;height:36px}}
 @media (forced-colors:active){.multi-toggle[aria-pressed=true]{border-color:Highlight}}
 
 .layoutbtn{position:relative;flex:0 0 auto;width:32px;height:28px;
   display:grid;place-items:center;font:inherit;font-size:14px;line-height:1;
   letter-spacing:0;text-transform:none;color:var(--ink2);
   background:transparent;border:1px solid transparent;border-radius:8px;
-  cursor:pointer;transition:color .16s ease,border-color .16s ease,background .16s ease}
+  cursor:pointer;opacity:.65;transition:color .16s ease,border-color .16s ease,background .16s ease,opacity .16s ease}
 .grp-add{position:relative;flex:0 0 auto;width:30px;height:28px;
   display:grid;place-items:center;font:inherit;font-size:14px;line-height:1;
   letter-spacing:0;text-transform:none;color:var(--ink2);
@@ -220,7 +232,10 @@ li[data-item].sel-mark .pick-chk{background:var(--accent);border-color:var(--acc
 .layoutbtn::before{content:"";position:absolute;inset:-9px -7px}
 .grp-add::before{content:"";position:absolute;inset:-9px -7px}
 .layoutbtn:hover,.grp-add:hover{color:var(--ink);border-color:var(--line);background:var(--card-hi)}
-section[data-gid]:hover .grp-add,.grp-add:focus-visible{opacity:1}
+section[data-gid]:hover .grp-add,.grp-add:focus-visible,
+section[data-gid]:hover .layoutbtn,.layoutbtn:focus-visible{opacity:1}
+.layout-ico{display:block;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[data-profile-view=wall] .layoutbtn,[data-profile-view=dense] .layoutbtn{display:none}
 @media (forced-colors:active){.layoutbtn,.grp-add{border:1px solid CanvasText}}
 
 .grp-empty{display:flex;align-items:center;gap:12px;max-width:none;padding:12px 16px;

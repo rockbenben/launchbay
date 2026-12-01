@@ -49,6 +49,18 @@ func TestThemeToggleAndPrefsSecStyle(t *testing.T) {
 	if !strings.Contains(toggle, "justify-content:center") {
 		t.Errorf("button.badge.theme-quick 缺少 justify-content:center：%s", toggle)
 	}
+	multi := extractRule(appCSS, ".multi-toggle{")
+	if !strings.Contains(multi, "width:44px;height:44px") {
+		t.Errorf(".multi-toggle 应统一为 44×44：%s", multi)
+	}
+	plainAddr := extractRule(appCSS, "body:not([data-profile-view=dense]) .tiles .plain>.addr{")
+	if !strings.Contains(plainAddr, "grid-column:2") {
+		t.Errorf(".tiles .plain>.addr 在宽屏应与标题左对齐在第二列：%s", plainAddr)
+	}
+	if !strings.Contains(appCSS, ".layout-ico{") ||
+		!strings.Contains(appCSS, "[data-profile-view=wall] .layoutbtn,[data-profile-view=dense] .layoutbtn{display:none}") {
+		t.Error("app.css 缺少 .layout-ico 或 wall/dense 视图隐藏 .layoutbtn 规则")
+	}
 
 	baseCSS := stripCSSComments(readWeb(t, "web/base.css"))
 	sec := extractRule(baseCSS, "#prefs-pane-look .prefs-sec{")

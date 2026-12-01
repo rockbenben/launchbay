@@ -3880,6 +3880,31 @@
   //
   // 按钮上印的是**当前这一档**，不是"点我会变成什么"——与主题按钮那三态同一个
   // 道理：这一组名字有多长、按钮有多窄，"切换成…"那句话根本放不下。
+  const makeLayoutIcon = (isTiles) => {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'layout-ico');
+    svg.setAttribute('width', '15');
+    svg.setAttribute('height', '15');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    if (isTiles) {
+      for (const [x, y] of [[3, 3], [14, 3], [3, 14], [14, 14]]) {
+        const r = document.createElementNS(SVG_NS, 'rect');
+        r.setAttribute('x', String(x)); r.setAttribute('y', String(y));
+        r.setAttribute('width', '7'); r.setAttribute('height', '7'); r.setAttribute('rx', '1.5');
+        svg.appendChild(r);
+      }
+    } else {
+      for (const y of [6, 12, 18]) {
+        const l = document.createElementNS(SVG_NS, 'line');
+        l.setAttribute('x1', '4'); l.setAttribute('y1', String(y));
+        l.setAttribute('x2', '20'); l.setAttribute('y2', String(y));
+        svg.appendChild(l);
+      }
+    }
+    return svg;
+  };
   for (const sec of document.querySelectorAll('main section[data-gid]')) {
     const h2 = sec.querySelector('h2[data-group]');
     if (!h2) continue;
@@ -3902,6 +3927,7 @@
     const layoutBtn = h2.querySelector('.layoutbtn');
     layoutBtn.title = say;
     layoutBtn.setAttribute('aria-label', say);
+    layoutBtn.replaceChildren(makeLayoutIcon(cur === 'tiles'));
     layoutBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
       const ok = await applyOps([{ op: 'set', path: `groups/${gid}/layout`, value: other }], 'app.ops.layout');
