@@ -777,6 +777,42 @@ await step('键盘 → 命令面板保留输入法按键、Ctrl+回车另开标�
   outcome: (inv, d, res) => String(res) === '{"opened":true,"ime":true,"background":true,"restored":true}'
     ? [] : [`命令面板的按键行为异常：${res}`] });
 
+await step('密集视图 → 深浅主题搭配反色背景时书签仍可读', async () => {
+  const postForm = async (url, body) => run(`fetch(${JSON.stringify(url)}, {
+    method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: ${JSON.stringify(body)}
+  }).then(res => res.ok)`);
+  const problems = [];
+  try {
+    for (const [theme, color, expected] of [
+      ['dark', '#f1f0ec', 'rgb(241, 240, 236)'],
+      ['light', '#1b1a17', 'rgb(27, 26, 23)'],
+    ]) {
+      if (!await postForm('/prefs', 'view=dense&theme=' + theme) ||
+          !await postForm('/prefs/background', 'color=' + encodeURIComponent(color))) {
+        problems.push(`保存 ${theme} / ${color} 失败`);
+        continue;
+      }
+      await goHome();
+      const visible = await run(`(() => {
+        const card = document.querySelector('section[data-gid] li[data-item] > .card');
+        if (!card || !matchMedia('(hover:hover) and (pointer:fine)').matches) return false;
+        const page = getComputedStyle(document.documentElement);
+        const style = getComputedStyle(card);
+        return page.backgroundColor === ${JSON.stringify(expected)}
+          && style.backgroundColor !== 'rgba(0, 0, 0, 0)'
+          && style.color !== style.backgroundColor;
+      })()`);
+      if (!visible) problems.push(`密集视图的书签缺少可读底板：${theme} / ${color}`);
+    }
+  } finally {
+    await postForm('/prefs/background', 'color=');
+    await postForm('/prefs', 'view=groups&theme=light');
+    await goHome();
+  }
+  return problems;
+}, { outcome: (inv, d, res) => Array.isArray(res) ? res : [String(res)] });
+
 // ── 零 JS 通路 ──────────────────────────────────────────────────────────────
 {
   await send('Emulation.setScriptExecutionDisabled', { value: true });

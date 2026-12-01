@@ -539,13 +539,14 @@ func backgroundTone(hex string) string {
 	}
 	lin := func(c uint64) float64 {
 		s := float64(c) / 255.0
-		if s <= 0.03928 {
+		if s <= 0.04045 {
 			return s / 12.92
 		}
 		return math.Pow((s+0.055)/1.055, 2.4)
 	}
 	lum := 0.2126*lin((v>>16)&0xff) + 0.7152*lin((v>>8)&0xff) + 0.0722*lin(v&0xff)
-	if lum < 0.19 {
+	// 此处白字与黑字的对比度相等，较高的一侧始终至少有 4.58:1。
+	if lum < 0.17913 {
 		return "dark"
 	}
 	return "light"
@@ -1240,8 +1241,8 @@ func (e *executor) prefsPage(p *model.Profile, selected model.LinkMode, hasSnaps
 		// 那一枚 GitHub 猫头**住在这张页**上（面板最下面那一行，2026-10-21 从档案页
 		// 的页脚搬过来）。档案页不再带它——所以这一格**只在这里填**，
 		// 档案页那一侧留着空值（视图结构体是两边共用的，字段却是各有各的用法）。
-		RepoIcon:   repoIcon(e.ix),
-		Bookmarks:  profileData{OpenInNewTab: openNewTab},
+		RepoIcon:    repoIcon(e.ix),
+		Bookmarks:   profileData{OpenInNewTab: openNewTab},
 		PrefPalette: model.GroupAccentPalette, BgPalette: model.BackgroundColorPalette,
 		MaxGroupTitleRunes: model.MaxGroupTitleRunes}
 	applyBackgroundView(&v, p)

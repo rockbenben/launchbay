@@ -95,9 +95,9 @@ func TestBackup_导出的是这一份的完整状态(t *testing.T) {
 	if !ok {
 		t.Fatalf("settings 那一段不是一个对象: %#v", pkg["settings"])
 	}
-	// **七格全在**：少了哪一格，恢复到另一台机器上它就留在原样——于是"没选过"
+	// **八格全在**：少了哪一格，恢复到另一台机器上它就留在原样——于是"没选过"
 	// 与"选了默认"在盘上分不开。
-	for _, k := range []string{"theme", "layout", "view", "addrLevel", "pageTitle", "language", "linkMode"} {
+	for _, k := range []string{"theme", "layout", "view", "addrLevel", "pageTitle", "language", "linkMode", "backgroundColor"} {
 		if _, has := settings[k]; !has {
 			t.Errorf("settings 里没有 %s 那一格", k)
 		}
@@ -247,6 +247,9 @@ func TestRestore_带书签的那份写进去并留下快照(t *testing.T) {
 		t.Fatal(err)
 	}
 	dadCookie := loginCookie(t, h, "dad", "1234")
+	if rec := postBGForm(t, h, dadCookie, "color=%231b2332"); rec.Code != http.StatusSeeOther {
+		t.Fatalf("设置纯色背景失败: %d: %s", rec.Code, rec.Body.String())
+	}
 	pkg := backupOf(t, h, "/api/v1/backup?profile=dad", dadCookie)
 	raw, err := json.Marshal(pkg)
 	if err != nil {
@@ -258,6 +261,13 @@ func TestRestore_带书签的那份写进去并留下快照(t *testing.T) {
 	rec := post(h, "/api/v1/restore", string(raw), "", kidTok)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("导入该 200，得到 %d: %s", rec.Code, rec.Body.String())
+	}
+	profile, err := s.LoadProfile("kid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if profile.BackgroundColor != "#1b2332" {
+		t.Errorf("恢复后的背景色 = %q，期望 #1b2332", profile.BackgroundColor)
 	}
 	after, err := s.LoadBookmarks("kid")
 	if err != nil {
@@ -276,6 +286,36 @@ func TestRestore_带书签的那份写进去并留下快照(t *testing.T) {
 	}
 	if snapsAfter <= snapsBefore {
 		t.Errorf("导入书签该留一份快照：%d → %d", snapsBefore, snapsAfter)
+	}
+}
+
+func TestRestore_背景色支持缺省与清除(t *testing.T) {
+	s, h := setup(t)
+	cookie := loginCookie(t, h, "dad", "1234")
+	if rec := postBGForm(t, h, cookie, "color=%23abc"); rec.Code != http.StatusSeeOther {
+		t.Fatalf("设置纯色背景失败: %d: %s", rec.Code, rec.Body.String())
+	}
+	for _, tc := range []struct {
+		settings string
+		status   int
+		color    string
+	}{
+		{`{"theme":"light"}`, http.StatusOK, "#abc"},
+		{`{"backgroundColor":"red"}`, http.StatusUnprocessableEntity, "#abc"},
+		{`{"backgroundColor":""}`, http.StatusOK, ""},
+	} {
+		body := `{"kind":"launchbay-backup","version":1,"settings":` + tc.settings + `}`
+		rec := post(h, "/api/v1/restore", body, cookie, "")
+		if rec.Code != tc.status {
+			t.Fatalf("恢复 %s: HTTP %d，期望 %d: %s", tc.settings, rec.Code, tc.status, rec.Body.String())
+		}
+		p, err := s.LoadProfile("dad")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.BackgroundColor != tc.color {
+			t.Errorf("恢复 %s 后背景色 = %q，期望 %q", tc.settings, p.BackgroundColor, tc.color)
+		}
 	}
 }
 

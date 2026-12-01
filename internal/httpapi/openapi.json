@@ -116,7 +116,7 @@
         }
       }
     },
-    "/app.5d1a02b7112f.css": {
+    "/app.b9d57ea33d3e.css": {
       "get": {
         "summary": "⑤/⑥ 的交互样式（内容指纹命名，immutable）",
         "x-credential": "none",
@@ -1502,7 +1502,7 @@
             "description": "ASCII slug"
           }
         ],
-        "description": "?profile=<id> 必填。200 是一份 JSON 备份，带 Content-Disposition: attachment 附件头。\n\n**与 `GET /api/v1/export` 是两件事，不许合并**：那一条导的是磁盘上 `bookmarks.json` 的**原字节**（可以直接喂 batch 对照），这一条导的是**这一份的完整状态**——书签 + 台面偏好（主题 / 排法 / 整页形态 / 第二行 / 页面名 / 界面语言 / 地址模式）。\n\n文件形状：`{kind, version, profile, exportedAt, settings, bookmarks}`。`kind` 恒为 `launchbay-backup`，`version` 恒为 1。`settings` 七格全是**指针语义**：空串是「没选过」（一个**值**），键**不存在**才是「没这一格」。`bookmarks` 只含**可恢复的那一部分**——四个根级标量（title / footer / openInNewTab / clock）与分组树；`rev` 不在里面（它是并发判据，导入时由服务端分配），`search` / `weather` 也不在里面（页面不渲染，也没有写口）。\n\n**备份里没有什么**：PIN（门闩不进备份）、档案 id / 标题 / createdAt / 停用状态（那是这台机器上的**身份**）、背景图（背景是一个**文件**，不是一串字符，它跟着这台机器走）。\n\n**被停用的档案一律 403**（kind `profile-disabled`）。",
+        "description": "?profile=<id> 必填。200 是一份 JSON 备份，带 Content-Disposition: attachment 附件头。\n\n**与 `GET /api/v1/export` 是两件事，不许合并**：那一条导的是磁盘上 `bookmarks.json` 的**原字节**（可以直接喂 batch 对照），这一条导的是**这一份的完整状态**——书签 + 台面偏好（主题 / 排法 / 整页形态 / 第二行 / 页面名 / 界面语言 / 地址模式 / 纯色背景）。\n\n文件形状：`{kind, version, profile, exportedAt, settings, bookmarks}`。`kind` 恒为 `launchbay-backup`，`version` 恒为 1。`settings` 八格全是**指针语义**：空串是「没选过」（一个**值**），键**不存在**才是「没这一格」。`bookmarks` 只含**可恢复的那一部分**——四个根级标量（title / footer / openInNewTab / clock）与分组树；`rev` 不在里面（它是并发判据，导入时由服务端分配），`search` / `weather` 也不在里面（页面不渲染，也没有写口）。\n\n**备份里没有什么**：PIN（门闩不进备份）、档案 id / 标题 / createdAt / 停用状态（那是这台机器上的**身份**）、背景图（背景是一个**文件**，不是一串字符，它跟着这台机器走）。\n\n**被停用的档案一律 403**（kind `profile-disabled`）。",
         "responses": {
           "200": {
             "description": "一份备份文件，Content-Disposition: attachment; filename=\"<profile>-backup.json\"",
@@ -1598,7 +1598,7 @@
                   },
                   "settings": {
                     "type": "object",
-                    "description": "台面偏好七格（含档案默认 linkMode：自动 / 内网 / 外网，当前浏览器的选择单独存于 cookie）。**键不存在 = 不动它**；键在而值是空串 = 「没选过」（一个值）。"
+                    "description": "台面偏好八格（含档案默认 linkMode 与 backgroundColor）。**键不存在 = 不动它**；backgroundColor 接受 #rgb、#rrggbb 或空串（清除纯色），恢复时保留目标档案的背景图与显示状态。"
                   },
                   "bookmarks": {
                     "type": "object",

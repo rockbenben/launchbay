@@ -255,17 +255,17 @@ func TestProfilePage_自定义纯色背景与图片优先级(t *testing.T) {
 	s := seeded(t)
 	save(t, s, "dad", "爸爸的书签", "yt")
 
-	// 1. 深色纯色背景：data-bg-tone="dark" 且写入 --bg:#1b2332
+	// 1. 深色纯色背景：data-bg-tone="dark" 且写入 --page-bg:#1b2332
 	setBGColor(t, s, "dad", "#1b2332")
 	body := string(mustPage(t, s, "dad"))
-	if !strings.Contains(body, `data-bg-tone="dark"`) || !strings.Contains(body, `--bg:#1b2332`) {
+	if !strings.Contains(body, `data-bg-tone="dark"`) || !strings.Contains(body, `--page-bg:#1b2332`) {
 		t.Errorf("深色纯色背景未正确渲染到 <html>：%.300s", body)
 	}
 
-	// 2. 浅色纯色背景：data-bg-tone="light" 且写入 --bg:#e8f1eb
+	// 2. 浅色纯色背景：data-bg-tone="light" 且写入 --page-bg:#e8f1eb
 	setBGColor(t, s, "dad", "#e8f1eb")
 	body = string(mustPage(t, s, "dad"))
-	if !strings.Contains(body, `data-bg-tone="light"`) || !strings.Contains(body, `--bg:#e8f1eb`) {
+	if !strings.Contains(body, `data-bg-tone="light"`) || !strings.Contains(body, `--page-bg:#e8f1eb`) {
 		t.Errorf("浅色纯色背景未正确渲染到 <html>：%.300s", body)
 	}
 
@@ -286,7 +286,25 @@ func TestProfilePage_自定义纯色背景与图片优先级(t *testing.T) {
 	setBGColor(t, s, "dad", `#fff;color:red`)
 	body = string(mustPage(t, s, "dad"))
 	head := body[:strings.Index(body, "<head>")]
-	if strings.Contains(head, `data-bg-tone=`) || strings.Contains(head, `--bg:`) || strings.Contains(body, `color:red`) {
+	if strings.Contains(head, `data-bg-tone=`) || strings.Contains(head, `--page-bg:`) || strings.Contains(body, `color:red`) {
 		t.Errorf("非法纯色值不应写入页面：%.300s", body)
+	}
+}
+
+func TestCSS_纯色背景的回退文字对比度(t *testing.T) {
+	css := readWeb(t, "web/app.css")
+	for _, color := range []string{"#000", "#fff", "#777", "#767676", "#f1f0ec", "#1b1a17"} {
+		selector := "html[data-bg-tone=" + backgroundTone(color) + "]{"
+		rule := extractRule(css, selector)
+		ink, ok := strings.CutPrefix(rule, selector+"--bg-ink:")
+		if !ok {
+			t.Fatalf("缺少 %s 的 --bg-ink：%s", selector, rule)
+		}
+		ink, _, _ = strings.Cut(ink, ";")
+		fg, _ := cssColor(t, ink)
+		bg, _ := cssColor(t, color)
+		if ratio := wcagContrast(fg, bg); ratio < 4.5 {
+			t.Errorf("%s 字色压在 %s 上只有 %.2f:1", ink, color, ratio)
+		}
 	}
 }

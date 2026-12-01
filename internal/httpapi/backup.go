@@ -20,7 +20,7 @@ import (
 )
 
 // 这一族是**整份的进出**：书签 + 这一页的台面偏好（主题、排法、整页形态、
-// 第二行、页面名、界面语言、地址模式）打包成一份文件，导出与导入是同一份格式。
+// 第二行、页面名、界面语言、地址模式、纯色背景）打包成一份文件，导出与导入是同一份格式。
 //
 // **它与 GET /api/v1/export 是两件事，不许合并**：那一条导的是磁盘上
 // bookmarks.json 的**原字节**，契约是「可以直接喂 batch 对照」——AI 脚本靠它
@@ -67,13 +67,14 @@ type backupPackage struct {
 // model.Profile 是同一条纪律：空串与"没有"分不开时，"没选过"与"选了默认"
 // 就在盘上成了两件事。
 type backupSettings struct {
-	Theme     *string `json:"theme,omitempty"`
-	Layout    *string `json:"layout,omitempty"`
-	View      *string `json:"view,omitempty"`
-	AddrLevel *string `json:"addrLevel,omitempty"`
-	PageTitle *string `json:"pageTitle,omitempty"`
-	Language  *string `json:"language,omitempty"`
-	LinkMode  *string `json:"linkMode,omitempty"`
+	Theme           *string `json:"theme,omitempty"`
+	Layout          *string `json:"layout,omitempty"`
+	View            *string `json:"view,omitempty"`
+	AddrLevel       *string `json:"addrLevel,omitempty"`
+	PageTitle       *string `json:"pageTitle,omitempty"`
+	Language        *string `json:"language,omitempty"`
+	LinkMode        *string `json:"linkMode,omitempty"`
+	BackgroundColor *string `json:"backgroundColor,omitempty"`
 }
 
 // backupMarks 是**书签文档**那一段。
@@ -165,7 +166,7 @@ func (s *Server) handleBackup(w http.ResponseWriter, r *http.Request) {
 
 // settingsOf 把 profile.json 里那几格台面偏好取出来。
 //
-// **七格全给**（连空串也写进去）：空串是"没选过"，是**值**而不是"没有这一格"。
+// **八格全给**（连空串也写进去）：空串是"没选过"，是**值**而不是"没有这一格"。
 // 少了它，恢复到另一台机器时那一格会留在原样——于是"没选过"与"选了默认"
 // 在盘上分不开（model.Profile 那一族形状纪律）。
 func settingsOf(p *model.Profile) *backupSettings {
@@ -173,14 +174,19 @@ func settingsOf(p *model.Profile) *backupSettings {
 	view, addr := p.View, p.AddrLevel
 	title, lang := p.PageTitle, p.Language
 	link := string(p.LinkMode)
+	color := p.BackgroundColor
+	if !model.ValidAccent(color) {
+		color = ""
+	}
 	return &backupSettings{
-		Theme:     &theme,
-		Layout:    &layout,
-		View:      &view,
-		AddrLevel: &addr,
-		PageTitle: &title,
-		Language:  &lang,
-		LinkMode:  &link,
+		Theme:           &theme,
+		Layout:          &layout,
+		View:            &view,
+		AddrLevel:       &addr,
+		PageTitle:       &title,
+		Language:        &lang,
+		LinkMode:        &link,
+		BackgroundColor: &color,
 	}
 }
 
@@ -444,6 +450,10 @@ func (s *Server) restoreInto(id, actor string, pkg *backupPackage, by string) (r
 // + 语言那一份名单），只**多认一个空串**：备份里的空串是"没选过"，它是盘上真实
 // 存在的值；而表单那一格要清回默认，该送显式的默认值而不是空串。
 func checkBackupSettings(st *backupSettings) *backupError {
+	if st.BackgroundColor != nil && !model.ValidAccent(*st.BackgroundColor) {
+		return backupErr(http.StatusUnprocessableEntity, apierr.FieldInvalid, "backup.err.settings",
+			"backgroundColor 只能是 #rgb、#rrggbb 或空串")
+	}
 	if st.LinkMode != nil && !model.ValidLinkMode(*st.LinkMode) {
 		return backupErr(http.StatusUnprocessableEntity, apierr.FieldInvalid, "backup.err.settings", "linkMode 只能是 auto|lan|wan 或空串")
 	}
@@ -515,6 +525,10 @@ func (s *Server) applyBackupSettings(id string, st *backupSettings) ([]string, e
 		if st.Language != nil {
 			p.Language = strings.TrimSpace(*st.Language)
 			written = append(written, "language")
+		}
+		if st.BackgroundColor != nil {
+			p.BackgroundColor = strings.ToLower(*st.BackgroundColor)
+			written = append(written, "backgroundColor")
 		}
 		return s.deps.Store.SaveProfile(p)
 	})

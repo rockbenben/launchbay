@@ -9,7 +9,7 @@
   border:1px solid var(--accent);border-radius:10px;background:var(--card);color:var(--ink);
   box-shadow:var(--sh-hi);transform:translateY(-220%)}
 .skip-link:focus{transform:none;outline:3px solid var(--ring);outline-offset:2px}
-html{background:var(--bg)}
+html{background:var(--page-bg,var(--bg))}
 body{margin:0;color:var(--ink);
   font:15px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
   padding:28px 20px 44px;min-height:100vh;min-height:100dvh;position:relative}

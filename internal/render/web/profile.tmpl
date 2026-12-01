@@ -1,5 +1,5 @@
 {{define "profile"}}<!doctype html>
-<html lang="{{.Lang}}"{{with .Dir}} dir="{{.}}"{{end}}{{with .Theme}} data-theme="{{.}}"{{end}}{{if .Background}} data-bg="1" style="background-image:linear-gradient(var(--scrim),var(--scrim)),url({{.Background}})"{{else if .BackgroundColorCSS}} data-bg-tone="{{.BackgroundTone}}" style="--bg:{{.BackgroundColorCSS}};--scrim:color-mix(in srgb,{{.BackgroundColorCSS}} 84%,transparent)"{{end}}>
+<html lang="{{.Lang}}"{{with .Dir}} dir="{{.}}"{{end}}{{with .Theme}} data-theme="{{.}}"{{end}}{{if .Background}} data-bg="1" style="background-image:linear-gradient(var(--scrim),var(--scrim)),url({{.Background}})"{{else if .BackgroundColorCSS}} data-bg-tone="{{.BackgroundTone}}" style="--page-bg:{{.BackgroundColorCSS}}"{{end}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1089,7 +1089,7 @@
 {{end}}
 
 {{define "prefs-page"}}<!doctype html>
-<html lang="{{.Lang}}"{{with .Dir}} dir="{{.}}"{{end}}{{with .Theme}} data-theme="{{.}}"{{end}}{{if .Background}} data-bg="1" style="background-image:linear-gradient(var(--scrim),var(--scrim)),url({{.Background}})"{{else if .BackgroundColorCSS}} data-bg-tone="{{.BackgroundTone}}" style="--bg:{{.BackgroundColorCSS}};--scrim:color-mix(in srgb,{{.BackgroundColorCSS}} 84%,transparent)"{{end}}>
+<html lang="{{.Lang}}"{{with .Dir}} dir="{{.}}"{{end}}{{with .Theme}} data-theme="{{.}}"{{end}}{{if .Background}} data-bg="1" style="background-image:linear-gradient(var(--scrim),var(--scrim)),url({{.Background}})"{{else if .BackgroundColorCSS}} data-bg-tone="{{.BackgroundTone}}" style="--page-bg:{{.BackgroundColorCSS}}"{{end}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
