@@ -233,6 +233,7 @@
   "app.copy.aria": "複製「%s」的連結",
   "app.copy.done": "已複製",
   "app.copy.fail": "複製不了，已經幫你把地址選中了，按 Ctrl+C 或 ⌘C",
+  "app.duplicate.group": "已收藏在「%s」",
   "app.edit.aria": "編輯「%s」",
   "app.edit.fallbackName": "這一條",
   "app.layout.tiles": "磁貼",

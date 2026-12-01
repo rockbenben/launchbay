@@ -234,6 +234,7 @@
   "app.copy.aria": "%s 링크를 복사하세요",
   "app.copy.done": "복사됨",
   "app.copy.fail": "복사할 수 없습니다. 현재 주소가 선택되었습니다. Ctrl+C 또는 ⌘C를 누르세요.",
+  "app.duplicate.group": "‘%s’에 이미 저장됨",
   "app.edit.aria": "\" %s \" 편집",
   "app.edit.fallbackName": "이 북마크",
   "app.layout.tiles": "타일",

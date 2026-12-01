@@ -234,6 +234,7 @@
   "app.copy.aria": "%s के लिए लिंक कॉपी करें",
   "app.copy.done": "नकल की गई",
   "app.copy.fail": "इसे कॉपी नहीं किया जा सका - पता अब चयनित है, Ctrl+C या ⌘C दबाएँ",
+  "app.duplicate.group": "पहले से “%s” में सहेजा गया है",
   "app.edit.aria": "“%s” संपादित करें",
   "app.edit.fallbackName": "यह बुकमार्क",
   "app.layout.tiles": "टाइल्स",

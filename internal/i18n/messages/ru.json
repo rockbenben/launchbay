@@ -234,6 +234,7 @@
   "app.copy.aria": "Скопируйте ссылку на %s",
   "app.copy.done": "Скопировано",
   "app.copy.fail": "Не удалось скопировать — адрес уже выбран, нажмите Ctrl+C или ⌘C.",
+  "app.duplicate.group": "Уже сохранено в «%s»",
   "app.edit.aria": "Изменить «%s»",
   "app.edit.fallbackName": "эта закладка",
   "app.layout.tiles": "Плитка",

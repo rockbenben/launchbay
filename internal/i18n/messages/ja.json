@@ -234,6 +234,7 @@
   "app.copy.aria": "%s のリンクをコピーします",
   "app.copy.done": "コピーされました",
   "app.copy.fail": "コピーできませんでした — アドレスは現在選択されています。Ctrl+C または ⌘C を押してください",
+  "app.duplicate.group": "「%s」に登録済み",
   "app.edit.aria": "「%s」を編集します",
   "app.edit.fallbackName": "このブックマーク",
   "app.layout.tiles": "タイル",

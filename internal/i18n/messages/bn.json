@@ -234,6 +234,7 @@
   "app.copy.aria": "%s এর জন্য লিঙ্কটি অনুলিপি করুন",
   "app.copy.done": "কপি করা হয়েছে",
   "app.copy.fail": "এটি অনুলিপি করা যায়নি — ঠিকানাটি এখন নির্বাচন করা হয়েছে, Ctrl+C বা ⌘C টিপুন",
+  "app.duplicate.group": "ইতিমধ্যে «%s» গ্রুপে সংরক্ষিত",
   "app.edit.aria": "\" %s\" সম্পাদনা করুন",
   "app.edit.fallbackName": "এই বুকমার্ক",
   "app.layout.tiles": "টাইলস",

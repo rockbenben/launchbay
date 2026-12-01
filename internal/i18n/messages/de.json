@@ -234,6 +234,7 @@
   "app.copy.aria": "Kopieren Sie den Link für %s",
   "app.copy.done": "Kopiert",
   "app.copy.fail": "Konnte nicht kopiert werden – die Adresse ist jetzt ausgewählt, drücken Sie Strg+C oder ⌘C",
+  "app.duplicate.group": "Bereits in „%s“ gespeichert",
   "app.edit.aria": "Bearbeiten Sie „%s“",
   "app.edit.fallbackName": "dieses Lesezeichen",
   "app.layout.tiles": "Fliesen",

@@ -21,8 +21,7 @@ func Test添加浮层_写入的答案不被慢半步的resolve盖掉(t *testing.
 		"const seq = ++statusSeq;",
 		// submit 是防重入的壳，真正落库的是 submitOnce；序号必须在它一进场就推。
 		"async function submitOnce(keepOpen) {\n    ++statusSeq;",
-		// bookmarklet 预填在模块初始化时就调 resolveNow；fetchMeta 若写成 const
-		// 会撞 TDZ，异常只在 console 里、页面看上去正常。
+		// 失焦读取和快速保存用同一个 resolve 请求入口。
 		"function fetchMeta(url) {",
 		// 两发 submit 重叠时第二发必须早退（按钮 disabled 挡不住地址格里按回车）。
 		"if (submitting) return;",

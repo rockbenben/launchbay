@@ -234,6 +234,7 @@
   "app.copy.aria": "Copia il collegamento per %s",
   "app.copy.done": "Copiato",
   "app.copy.fail": "Impossibile copiarlo: ora l'indirizzo è selezionato, premi Ctrl+C o ⌘C",
+  "app.duplicate.group": "Già salvato in «%s»",
   "app.edit.aria": "Modifica \"%s\"",
   "app.edit.fallbackName": "questo segnalibro",
   "app.layout.tiles": "Piastrelle",

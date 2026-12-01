@@ -234,6 +234,7 @@
   "app.copy.aria": "Sao chép liên kết cho %s",
   "app.copy.done": "Đã sao chép",
   "app.copy.fail": "Không thể sao chép nó — địa chỉ hiện đã được chọn, nhấn Ctrl+C hoặc ⌘C",
+  "app.duplicate.group": "Đã lưu trong «%s»",
   "app.edit.aria": "Chỉnh sửa “ %s ”",
   "app.edit.fallbackName": "dấu trang này",
   "app.layout.tiles": "Gạch lát",

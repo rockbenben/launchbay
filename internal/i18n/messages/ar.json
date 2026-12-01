@@ -234,6 +234,7 @@
   "app.copy.aria": "انسخ الرابط لـ %s",
   "app.copy.done": "منقول",
   "app.copy.fail": "تعذر نسخه — تم تحديد العنوان الآن، اضغط على Ctrl+C أو ⌘C",
+  "app.duplicate.group": "محفوظ بالفعل في «%s»",
   "app.edit.aria": "تحرير \" %s \"",
   "app.edit.fallbackName": "هذه الإشارة المرجعية",
   "app.layout.tiles": "البلاط",

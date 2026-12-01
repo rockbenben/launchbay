@@ -234,6 +234,7 @@
   "app.copy.aria": "Copy the link for %s",
   "app.copy.done": "Copied",
   "app.copy.fail": "Could not copy it — the address is selected now, press Ctrl+C or ⌘C",
+  "app.duplicate.group": "Already saved in “%s”",
   "app.edit.aria": "Edit “%s”",
   "app.edit.fallbackName": "this bookmark",
   "app.layout.tiles": "Tiles",

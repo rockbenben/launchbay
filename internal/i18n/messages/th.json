@@ -234,6 +234,7 @@
   "app.copy.aria": "คัดลอกลิงค์สำหรับ %s",
   "app.copy.done": "คัดลอกแล้ว",
   "app.copy.fail": "ไม่สามารถคัดลอกได้ — เลือกที่อยู่แล้ว กด Ctrl+C หรือ ⌘C",
+  "app.duplicate.group": "บันทึกไว้ใน «%s» แล้ว",
   "app.edit.aria": "แก้ไข “ %s ”",
   "app.edit.fallbackName": "บุ๊กมาร์กนี้",
   "app.layout.tiles": "กระเบื้อง",

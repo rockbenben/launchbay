@@ -19,13 +19,12 @@ import (
 //   - 三处都走**同一个**判据（三处各写一遍就会各算一遍）；
 //   - 那个判据是「**标题有歧义才**补条目数」（标题唯一时一个字都不多——那一档最常见，
 //     不该被噪声打扰）；
-//   - 条目数取的是**侧栏那一格里的同一个数**（countNodes），所以这几处与导航永远
-//     说同一件事。
+//   - 条目数从侧栏读（countNodes）；搜索页直接编辑时，也可从同一份全量档案取数。
 func Test挑一组的名单里同名的组要分得开(t *testing.T) {
 	js := readWeb(t, "web/app.js")
 
 	// 一：判据只有一处。
-	if !strings.Contains(js, "function groupLabel(gid, name)") {
+	if !strings.Contains(js, "function groupLabel(gid, name, groups)") {
 		t.Error("没有 groupLabel 那个判据：三处各写一遍就会各算一遍")
 	}
 	if !strings.Contains(js, "function countNodes(gid)") {
@@ -51,7 +50,7 @@ func Test挑一组的名单里同名的组要分得开(t *testing.T) {
 	// 二：三处都走那一个判据（添加浮层的下拉 / 编辑模态的下拉 / 多选的「移动到」）。
 	for _, at := range []string{
 		"fGroup.append(el('option', { value: h2.dataset.group, text: groupLabel(h2.dataset.group, groupName(h2)) }))",
-		"const o = el('option', { value: g.dataset.gid, text: groupLabel(g.dataset.gid, groupName(g)) });",
+		"const o = el('option', { value: g.id, text: groupLabel(g.id, g.title, groups) });",
 		"text: groupLabel(g.dataset.gid, groupName(g)),",
 	} {
 		if !strings.Contains(js, at) {

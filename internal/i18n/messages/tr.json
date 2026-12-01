@@ -234,6 +234,7 @@
   "app.copy.aria": "%s bağlantısını kopyalayın",
   "app.copy.done": "Kopyalandı",
   "app.copy.fail": "Kopyalanamadı — adres şimdi seçili, Ctrl+C veya ⌘C tuşlarına basın",
+  "app.duplicate.group": "“%s” grubunda zaten kayıtlı",
   "app.edit.aria": "“%s”ı düzenle",
   "app.edit.fallbackName": "bu yer imi",
   "app.layout.tiles": "Fayans",

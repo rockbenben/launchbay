@@ -150,6 +150,9 @@ html[data-bg-tone] body:not(:has(>.bookmark-header)) section.prefs{background:va
 .wan-address>summary::-webkit-details-marker{display:none}
 .sheet .fld-group{display:flex;flex-direction:column;gap:8px}
 .sheet .fieldmsg:empty{display:none}
+.saved-bookmark:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;
+  color:var(--ink2);font-size:12px;overflow-wrap:anywhere}
+.saved-bookmark .fld{width:auto;max-width:100%;margin:0}
 .cmdk-list code{display:inline;font-size:12px;color:var(--ink2)}
 /* 44px Rule #6 */
 .notice .dismiss{min-height:44px}

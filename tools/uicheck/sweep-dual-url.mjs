@@ -49,6 +49,43 @@ try {
   await setMode('wan');
   assert.equal(await c.run(`document.querySelector(${JSON.stringify(selector())}).querySelector('a[href]').getAttribute('href')`), wan);
   assert.equal(await c.run(`document.querySelector(${JSON.stringify(selector())}).getAttribute('data-addr-wan')`), wan);
+  const savedHint = '#lb-sheet .saved-bookmark';
+  const savedAction = savedHint + ' button';
+  const escape = () => c.ev("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  for (const filtered of [false, true]) {
+    if (filtered) {
+      await c.send('Page.navigate', { url: srv + '/?q=' + encodeURIComponent('戊') });
+      assert.equal(await waitFor(c, `!!document.querySelector('.hits') && !document.getElementById('lb-add').disabled`), true);
+      assert.equal(await c.run(`!!document.querySelector(${JSON.stringify(selector())})`), false);
+    }
+    for (const address of [primary, wan]) {
+      await c.ev("document.getElementById('lb-add').click()");
+      await c.send('Input.insertText', { text: address });
+      assert.equal(await waitFor(c, `!document.querySelector('${savedHint}').hidden`), true);
+      assert.equal(await c.run('document.activeElement.id'), 'lb-url');
+      assert.match(await c.run(`document.querySelector('${savedHint}').textContent`), /已收藏在「磁贴组」.*Dual URL test/);
+      await c.ev(`document.querySelector('${savedAction}').click()`);
+      assert.equal(await c.run("document.querySelector('.inline-edit [name=url]').value"), primary);
+      assert.equal(await c.run("document.getElementById('lb-edit-wan').value"), wan);
+      assert.equal(await c.run("document.getElementById('lb-edit-group').value"), 'tiles-1');
+      assert.equal(await c.run("document.getElementById('lb-edit-group').options.length"), disk().groups.length);
+      if (filtered && address === wan) {
+        await c.ev("document.querySelector('.inline-edit [name=desc]').value='Edited from filtered search'");
+        await saveEdit();
+        assert.equal(item().desc, 'Edited from filtered search');
+        assert.equal(await c.run('new URLSearchParams(location.search).get("q")'), '戊');
+      } else {
+        await escape();
+        assert.equal(await c.run(`document.activeElement === document.querySelector('${savedAction}')`), true);
+        await c.ev("const input=document.getElementById('lb-url'); input.value=''; input.dispatchEvent(new Event('input'))");
+        assert.equal(await c.run(`document.querySelector('${savedHint}').hidden`), true);
+        await escape();
+      }
+    }
+  }
+  await go();
+  console.log('PASS dual URL: pasting either address finds and opens the original bookmark, including when filtered out');
+
   const shots = fs.mkdtempSync(path.join(os.tmpdir(), 'launchbay-dual-url-ui-'));
   for (const width of [1500, 390, 320]) {
     await c.send('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 500 });

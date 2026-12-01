@@ -234,6 +234,7 @@
   "app.copy.aria": "Salin tautan untuk %s",
   "app.copy.done": "Disalin",
   "app.copy.fail": "Tidak dapat menyalinnya — alamat sudah dipilih sekarang, tekan Ctrl+C atau ⌘C",
+  "app.duplicate.group": "Sudah disimpan di “%s”",
   "app.edit.aria": "Sunting “ %s ”",
   "app.edit.fallbackName": "penanda ini",
   "app.layout.tiles": "Ubin",

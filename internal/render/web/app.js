@@ -310,6 +310,7 @@
     syncGroupFields();
     pickShape('tiles');
     urlErr.textContent = '';
+    showSavedBookmark(null);
     say('');
     refreshAddPreview();
   }
@@ -641,6 +642,23 @@
   const clearUrlErr = () => { urlErr.textContent = ''; };
   fUrl.addEventListener('input', clearUrlErr);
   fUrl.addEventListener('focus', clearUrlErr);
+  const savedGroup = el('span', { role: 'status' });
+  const savedAction = el('button', { type: 'button', class: 'fld' });
+  const savedHint = el('div', { class: 'saved-bookmark', hidden: '' }, [savedGroup, savedAction]);
+  let savedMatch = null;
+  savedAction.addEventListener('click', () => {
+    if (!savedMatch || submitting) return;
+    clearAddQuery();
+    editItem(savedMatch, savedAction);
+  });
+  fUrl.addEventListener('input', async () => {
+    showSavedBookmark(null);
+    const url = bookmarkAddress(fUrl.value);
+    if (!parseableAddress(url)) return;
+    const gen = sheetGen;
+    const match = await findSavedBookmark(url);
+    if (gen === sheetGen && !sheet.hidden && url === bookmarkAddress(fUrl.value)) showSavedBookmark(match);
+  });
   // 「保存」是这一层唯一会落库的那一颗（「保存并继续」也落，但它说的是"接着再来一条"）——
   // 从前两颗都是 .fld 那张脸，实测并排等宽等色，主操作只能靠读字认（batch11 P8）。
   const saveBtn = el('button', { type: 'submit', class: 'fld primary', text: T('app.save') });
@@ -673,7 +691,7 @@
     on: { submit: (e) => { e.preventDefault(); submit(false); } },
   }, [
     addPreview.box,
-    el('div', { class: 'fld-group' }, [el('label', { text: T('app.field.url') }, [fUrl]), urlErr]),
+    el('div', { class: 'fld-group' }, [el('label', { text: T('app.field.url') }, [fUrl]), urlErr, savedHint]),
     // 字段名与就地编辑统一成「名称」（数据里就是 name）。这里从前叫「标题」、
     // 就地编辑叫「名字」——同一个东西在两层里两个名字。
     el('div', { class: 'sheet-row2' }, [
@@ -1896,22 +1914,6 @@
     return address;
   }
 
-  // ── bookmarklet 带进来的一条（§6.3）────────────────────────────────────
-  // 页面已经渲染完并带着 data-add（服务端透传，见 PageRequest）。这里只**预填**
-  // 并把浮层打开，**不自动保存**：bookmarklet 从来不是"点一下就自动存"——
-  // 它把你送到这里，你要看一眼标题对不对再按保存（§6.3 的形状）。
-  //
-  // 放在浮层与分组下拉**之后**：这段要碰 sheet/fUrl/fTitle，而它们是 const，
-  // 写在前面就是 TDZ 报错——而 module 脚本的 TDZ 报错出现在**整个 IIFE 执行到
-  // 那一行**时，看起来像"add 按钮没生成"，与真正的病因隔了半个文件。
-  const pending = body.dataset.add || '';
-  if (pending) {
-    openSheet(true);
-    fUrl.value = pending;
-    fTitle.value = body.dataset.addTitle || '';
-    resolveNow();
-  }
-
   // ── 把一条链接拖进来（书签栏 / 地址栏 / 另一个页面上的链接）───────────────
   // **直接存进落点那一组，不问**（2026-10-16 改判）：动作已经完整——人是把一个地址
   // 拖到某一组上，落点就是"存进哪一组"，再弹一张表请人确认等于把做完的事拆成两段。
@@ -2160,9 +2162,6 @@
 
   // 读标题/描述/建议分组/候选图标的那一发。失焦触发与"保存时名字还空着"
   // 共用这一个出口：后者没有 blur 可等（在地址格里按回车就直接 submit 了）。
-  // **必须是函数声明而不是 const**：bookmarklet 预填会在模块初始化时就调用
-  // resolveNow，const 那一版会撞 TDZ（ReferenceError: Cannot access 'fetchMeta'
-  // before initialization），而那一下只在控制台里，页面上看起来正常。
   function fetchMeta(url) { return api('/api/v1/resolve', { url, profile }); }
 
   async function resolveNow() {
@@ -2175,6 +2174,13 @@
     if (!url) return;
     if (!parseableAddress(url)) {
       say(T('app.resolveBadUrl'), 'bad', urlErr);
+      return;
+    }
+    const match = await findSavedBookmark(url);
+    if (seq !== statusSeq || gen !== sheetGen || sheet.hidden || url !== bookmarkAddress(fUrl.value)) return;
+    if (match) {
+      showSavedBookmark(match);
+      say('', 'info', urlErr);
       return;
     }
     // 读之前先说"正在读…"——那是**这一次读取的状态**，归底部那条。
@@ -2335,33 +2341,46 @@
   // 内网书签仍占着旧 id；重新添加同一条时，服务端只看 id 看不到旧 id，于是会
   // 再存一条。保存前先按页面上现有的地址查一遍——这是旧 id 与新 id 之间的
   // 兼容闸，不是第二条判据（同 id 仍然由服务端 duplicate-id 兜底）。
-  // 搜索过滤只把命中的条目画进 DOM；这一档由 pageIsFiltered 再问一次整份数据，
-  // 不等服务端拿新 id 去撞旧 id。
-  function itemURLAlreadySaved(url) {
-    for (const li of document.querySelectorAll('li[data-item]')) {
-      if (itemURL(li) === url || li.dataset.addrLan === url || li.dataset.addrWan === url) return true;
+  let savedGroupsRead;
+  async function findSavedBookmark(url) {
+    const matches = (item) => item.url === url || item.urls?.wan === url;
+    // 搜索结果页与「保存并继续」之后，卡片都可能比实际书签少。
+    if (savedKeepOpen || new URLSearchParams(location.search).has('q')) {
+      if (savedGroupsRead?.gen !== sheetGen || savedGroupsRead.rev !== rev) {
+        const request = fetch('/api/v1/data?profile=' + encodeURIComponent(profile), {
+          credentials: 'same-origin', headers: { Accept: 'application/json' },
+        }).then(async (r) => r.ok ? (await r.json()).data.groups : null).catch(() => null);
+        savedGroupsRead = { gen: sheetGen, rev, request };
+      }
+      const read = savedGroupsRead;
+      const groups = await read.request;
+      if (groups) {
+        for (const group of groups) {
+          const item = (group.items || []).find(matches);
+          if (!item) continue;
+          const li = listOf(group.id)?.querySelector('li[data-item="' + item.id + '"]');
+          return { item, gid: group.id, title: group.title, li, groups };
+        }
+        return null;
+      }
+      if (savedGroupsRead === read) savedGroupsRead = null;
     }
-    return false;
+    for (const li of document.querySelectorAll('main li[data-item]')) {
+      const item = bookmarkFromCard(li);
+      if (!matches(item)) continue;
+      const gid = groupOf(li).dataset.gid;
+      return { item, gid, title: groupTitle(gid), li };
+    }
+    return null;
   }
 
-  // 搜索过滤只把命中的条目画进 DOM。旧 IPv4 书签占着旧 id，服务端的同 id 判据
-  // 兜不住“同一个旧地址换了个新 id”，所以这一档要问一次整份数据。
-  // 不筛时上面的 DOM 就是全集，不发请求。
-  function pageIsFiltered() {
-    try { return new URL(location.href).searchParams.has('q'); } catch { return false; }
-  }
-
-  async function itemURLInData(url) {
-    try {
-      const r = await fetch('/api/v1/data?profile=' + encodeURIComponent(profile), {
-        credentials: 'same-origin', headers: { Accept: 'application/json' },
-      });
-      if (!r.ok) return false;
-      const d = await r.json();
-      return (d.data?.groups || []).some((g) => (g.items || []).some((it) => it.url === url || it.urls?.wan === url));
-    } catch {
-      return false;
-    }
+  function showSavedBookmark(match) {
+    savedMatch = match;
+    savedHint.hidden = !match;
+    const groupText = match ? T('app.duplicate.group', match.title) : '';
+    if (savedGroup.textContent !== groupText) savedGroup.textContent = groupText;
+    const actionText = match ? T('app.edit.aria', match.item.name) : '';
+    if (savedAction.textContent !== actionText) savedAction.textContent = actionText;
   }
 
   async function submitOnce(keepOpen) {
@@ -2397,22 +2416,14 @@
       const result = await iconRequest;
       if (result === false || gen !== sheetGen || sheet.hidden || url !== fUrl.value.trim()) return;
     }
-    let saved = itemURLAlreadySaved(url);
-    if (!saved && pageIsFiltered()) {
-      // 这一发是异步的；锁住地址格，重开后旧结果不许算数。
-      const wasReadOnly = fUrl.readOnly;
-      fUrl.readOnly = true;
-      try {
-        saved = await itemURLInData(url);
-      } finally {
-        fUrl.readOnly = wasReadOnly;
-      }
-      if (gen !== sheetGen || sheet.hidden) return;
-    }
-    if (saved) {
+    const match = await findSavedBookmark(url);
+    if (gen !== sheetGen || sheet.hidden || url !== fUrl.value.trim()) return;
+    if (match) {
       // 这一次预填已经用掉了（地址就在这一份里），别让它留在地址栏里等刷新重开。
       clearAddQuery();
-      say(T('app.opsDuplicate'), 'bad');
+      showSavedBookmark(match);
+      say('', 'info', urlErr);
+      savedAction.focus();
       return;
     }
     // 先判一次分组那一格，缺名字不必等读取；等完再取一次，防止人在 1.5 秒里
@@ -3133,6 +3144,19 @@
     return (raw && raw.getAttribute('data-addr')) || '';
   };
 
+  function bookmarkFromCard(li) {
+    // 卡片没有说明时可能显示主机名，编辑只读实际存过的说明。
+    const desc = li.dataset.desc || '';
+    return {
+      id: li.dataset.item,
+      name: li.querySelector('b')?.textContent || '',
+      url: li.dataset.addrLan ?? itemURL(li),
+      urls: { wan: li.dataset.addrWan },
+      desc,
+      icon: li.dataset.iconName,
+    };
+  }
+
   // 与服务端 filter.go 共用字段口径；逐字段匹配，避免跨两个别名或标签误配。
   function itemMatches(li, q) {
     return [li.querySelector('b')?.textContent || '', itemURL(li), li.dataset.desc || '',
@@ -3197,14 +3221,6 @@
       return (group.getAttribute('title') || group.querySelector('.sec-leaf')?.textContent || group.dataset.group || '').trim();
     }
     return groupTitle(group.dataset.gid);
-  }
-
-  function opsFor(li, fields) {
-    const gid = groupOf(li)?.dataset.gid;
-    const iid = li.dataset.item;
-    return Object.entries(fields)
-      .filter(([, v]) => v !== null)
-      .map(([k, v]) => ({ op: 'set', path: `groups/${gid}/items/${iid}/${k}`, value: v }));
   }
 
   async function applyOps(ops, what, onError) {
@@ -3403,10 +3419,14 @@
   // 引用它会让整个模块抛 ReferenceError，于是**下拉里一条选项都没有**（实测）。
   // 导航那几行是**服务端渲染**的，初始化时就在 DOM 里。
   //
-  // 收 (gid, 名字) 而不是收一个元素：三处给的元素不一样（添加浮层给的是 h2，
-  // 另外两处给的是带 data-gid 的容器），而**名字与 gid 都有**。
-  function groupLabel(gid, name) {
+  // 搜索页直接编辑时已有完整档案，用它区分未出现在导航里的同名分组。
+  function groupLabel(gid, name, groups) {
     if (!name || !gid) return name;
+    if (groups) {
+      const same = groups.filter((g) => g.title === name);
+      if (same.length < 2) return name;
+      return T('app.group.count', name, same.find((g) => g.id === gid)?.items?.length || 0);
+    }
     let same = 0;
     for (const a of document.querySelectorAll('.gnav a[title]')) {
       if ((a.getAttribute('title') || '').trim() === name) same++;
@@ -3533,7 +3553,7 @@
     const editLabel = T('app.edit.aria', itemName);
     const pencil = el('button', {
       type: 'button', class: 'pencil', text: '✎', 'aria-label': editLabel, title: editLabel,
-      on: { click: () => editItem(li) },
+      on: { click: () => editItem({ item: bookmarkFromCard(li), gid: groupOf(li)?.dataset.gid, li }, pencil) },
     });
     li.append(pencil);
     card.setAttribute('draggable', 'true');
@@ -3658,28 +3678,19 @@
 
   function closeEdit() {
     if (!openEdit) return;
-    const { li, form } = openEdit;
+    const { opener, form } = openEdit;
     openEdit = null;
     form.remove();
     syncTrap();
-    li.querySelector('.pencil')?.focus();
+    opener.focus();
   }
 
-  function editItem(li) {
-    if (openEdit && openEdit.li === li) return;
+  function editItem({ item, gid, li, groups }, opener) {
+    if (openEdit?.opener === opener) return;
     if (openEdit) closeEdit();
-    const name = li.querySelector('b')?.textContent || '';
-    // 地址从**这一行本来显示它的那个元素**上读，三种形态各有一个载体，判据只有
-    // `itemURL` 一处（大卡带里点不动的外部地址那一行屏上不印地址，模板写在 data-addr 上——
-    // 从前这里按 href 读，读成空串就会照发一条 `set …/url=""`，整批 422）。
-    const url = li.dataset.addrLan ?? itemURL(li);
-    const wan = li.dataset.addrWan || "";
-    // 说明从 `data-desc` 读，**不读 `<i>`**（2026-10-24 修）：没有说明的卡片
-    // 那一格印的是主机名（`<i class="host">`），拿它当说明会在下一次保存时把
-    // example.com 写进空说明里——用户会在历史里看到一条自己没做过的"改说明"。
-    const desc = li.dataset.desc || '';
-    const group = groupOf(li);
-    const gid = group?.dataset.gid || '';
+    const { name, url, desc = '', icon: curIcon = '' } = item;
+    const wan = item.urls?.wan || '';
+    const itemPath = `groups/${gid}/items/${item.id}`;
     const f = (k, v) => el('input', { type: 'text', class: 'fld', name: k, value: v, autocomplete: 'off' });
     const n = f('name', name), d = f('desc', desc), u = f('url', url), w = f('urls/wan', wan);
     u.inputMode = w.inputMode = 'url';
@@ -3694,11 +3705,10 @@
     // 在界面上没有任何出口：能改内容的那一层没有图标，能选图标的那一层只用于新增。
     // 导入报告因此只能说"导完之后用 POST /api/v1/batch 逐条设 icon"，把家里人指去
     // 打接口（那是 2ddeb12 那一族「能配却没有出口」的又一格）。
-    const curIcon = li.dataset.iconName || '';
     const ic = el('select', { id: 'lb-edit-icon', class: 'fld' });
     fillIconChoices(ic, [], curIcon);
-    const existingImg = li.querySelector('.ic-img')?.getAttribute('src') || '';
-    const existingSvg = li.querySelector('.ic-svg');
+    const existingImg = li?.querySelector('.ic-img')?.getAttribute('src') || '';
+    const existingSvg = li?.querySelector('.ic-svg');
     const editPreview = makeCardPreview();
     let siteIcon;
     const refreshEditPreview = () => editPreview.update({
@@ -3736,9 +3746,10 @@
     // 把那句话换成一颗能挑的，"说清在哪一组"这个职责一个字没少，多的正是那个
     // 本来没有出口的"能配"。
     const gs = el('select', { id: 'lb-edit-group', class: 'fld' });
-    for (const g of groupsOnPage()) {
-      const o = el('option', { value: g.dataset.gid, text: groupLabel(g.dataset.gid, groupName(g)) });
-      if (g.dataset.gid === gid) o.selected = true;
+    const choices = groups || groupsOnPage().map((g) => ({ id: g.dataset.gid, title: groupName(g) }));
+    for (const g of choices) {
+      const o = el('option', { value: g.id, text: groupLabel(g.id, g.title, groups) });
+      if (g.id === gid) o.selected = true;
       gs.append(o);
     }
 
@@ -3770,7 +3781,7 @@
             return;
           }
           disarmDelete();
-          const ops = [{ op: 'remove', path: `groups/${gid}/items/${li.dataset.item}` }];
+          const ops = [{ op: 'remove', path: itemPath }];
           await writeEdit(ops, 'app.ops.delete');
         },
       },
@@ -3814,11 +3825,11 @@
           if (nextURL !== url) fields.url = nextURL;
           if (nextWAN !== wan) fields['urls/wan'] = nextWAN;
           if (ic.value !== curIcon) fields.icon = ic.value;
-          const ops = opsFor(li, fields);
+          const ops = Object.entries(fields).map(([k, value]) => ({ op: 'set', path: `${itemPath}/${k}`, value }));
           // 挪组排在改字段**之后**：那些 set 走的是现在这一组的路径，先挪就把
           // 它们指到还没有的那一组上去（ops 在锁内按顺序应用，顺序就是语义）。
           if (gs.value && gs.value !== gid) {
-            ops.push({ op: 'move', path: `groups/${gid}/items/${li.dataset.item}`, to: gs.value, index: 0 });
+            ops.push({ op: 'move', path: itemPath, to: gs.value, index: 0 });
           }
           // 空批也会写一版 rev：打开看看再关掉，不该在「回退」里多一条。
           if (!ops.length) { closeEdit(); return; }
@@ -3858,7 +3869,7 @@
         undo]);
     undo.hidden = true;
     document.body.append(form);
-    openEdit = { li, form };
+    openEdit = { opener, form };
     // 不调这一句，Tab 会一路走进面板背后那张被遮住的页面上去（`syncTrap` 那一
     // 族的判据是 DOM 里最后出现的那一层，这一份是刚 append 的，正好在最上面）。
     syncTrap();
@@ -4382,6 +4393,13 @@
   } catch (e) {
     // 存不下就不说，独立页那条蓝色提示仍在；但别静默吞掉真正的脚本错误。
     console.warn('lb: restore banner failed', e);
+  }
+  // bookmarklet 只预填。查重要等卡片和分组的读取逻辑完成初始化。
+  if (body.dataset.add) {
+    openSheet(true);
+    fUrl.value = body.dataset.add;
+    fTitle.value = body.dataset.addTitle || '';
+    resolveNow();
   }
   for (const button of [openBtn, multiBtn, themeBtn]) button.disabled = false;
 })();

@@ -48,7 +48,7 @@ const PAGE = `http://127.0.0.1:${pageSrv.address().port}`;
 await seedFixture(SRV, ADM, WRT);
 
 // ── 连接与不变量：两份横扫共用 harness.mjs ──────────────────────────────────
-import { connect, goHome, makeStep, openPanel, seedFixture } from './harness.mjs';
+import { connect, goHome, makeStep, openPanel, seedFixture, waitFor } from './harness.mjs';
 const c = await connect(CDP);
 const { run, ev, sleep, send } = c;
 await send('Emulation.setDeviceMetricsOverride', { width: 1500, height: 1300, deviceScaleFactor: 1, mobile: false });
@@ -211,14 +211,18 @@ await step('添加浮层 → 同一 IP:端口的不同路径都能存', async ()
   return missing.length ? [`少存了：${missing.join(', ')}`] : [];
 } });
 
-await step('添加浮层 → 已经有的地址不写第二次', async () => {
-  return ev(`document.getElementById('lb-add').click();
+async function submitSavedAddress() {
+  await ev(`document.getElementById('lb-add').click();
     const u=document.getElementById('lb-url'); u.value=${JSON.stringify(localOne)};
     u.dispatchEvent(new Event('input',{bubbles:true}));
-    document.querySelector('#lb-sheet button[type=submit]').click();
-    return document.querySelector('#lb-sheet form > .sheet-status')?.textContent || ''`);
-}, { wait: 800, outcome: (inv, d, res, before) => {
-  if (!String(res).includes('已经在这份里')) return [`没给重复提示：${res}`];
+    document.querySelector('#lb-sheet button[type=submit]').click()`);
+  const action = await waitFor(c, `document.activeElement.matches('#lb-sheet .saved-bookmark button')`);
+  if (!action) return '';
+  return run(`document.querySelector('#lb-sheet .saved-bookmark [role="status"]')?.textContent || ''`);
+}
+
+await step('添加浮层 → 已经有的地址不写第二次', submitSavedAddress, { wait: 800, outcome: (inv, d, res, before) => {
+  if (res !== '已收藏在「磁贴组」') return [`没给重复提示：${res}`];
   const n = (dd) => dd.groups.find((g) => g.id === 'tiles-1').items.filter((i) => i.url === localOne).length;
   return n(d) === n(before) ? [] : [`重复地址又多存了一条：${n(before)} → ${n(d)}`];
 } });
@@ -228,21 +232,13 @@ await step('添加浮层 → 搜索过滤时旧地址也查得到', async () => 
   await sleep(1200);
   // 前置：localOne 所在的 tiles-1 必须被这次搜索藏掉，否则量的是 DOM 那条路。
   const visible = await ev(`return [...document.querySelectorAll('li[data-item] a[href]')].some((a) => a.getAttribute('href') === ${JSON.stringify(localOne)})`);
-  await ev(`document.getElementById('lb-add').click();
-    const u=document.getElementById('lb-url'); u.value=${JSON.stringify(localOne)};
-    u.dispatchEvent(new Event('input',{bubbles:true}));
-    document.querySelector('#lb-sheet button[type=submit]').click(); return 'clicked'`);
-  let status = '';
-  for (let i = 0; i < 25 && !status; i++) {
-    await sleep(200);
-    status = await ev(`return document.querySelector('#lb-sheet form > .sheet-status')?.textContent || ''`);
-  }
+  const status = await submitSavedAddress();
   await send('Page.navigate', { url: SRV + '/' });
   await sleep(1200);
   return { visible, status };
 }, { wait: 600, outcome: (inv, d, res, before) => {
   if (!res || res.visible) return ['前置不成立：被搜的地址仍画在 DOM 里'];
-  if (!String(res.status).includes('已经在这份里')) return [`过滤页没认出已有地址：${JSON.stringify(res.status)}`];
+  if (res.status !== '已收藏在「磁贴组」') return [`过滤页没认出已有地址：${JSON.stringify(res.status)}`];
   const n = (dd) => dd.groups.find((g) => g.id === 'tiles-1').items.filter((i) => i.url === localOne).length;
   return n(d) === n(before) ? [] : [`重复地址又多存了一条：${n(before)} → ${n(d)}`];
 } });

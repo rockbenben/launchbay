@@ -234,6 +234,7 @@
   "app.copy.aria": "Copiez le lien pour %s",
   "app.copy.done": "Copié",
   "app.copy.fail": "Impossible de le copier — l'adresse est maintenant sélectionnée, appuyez sur Ctrl+C ou ⌘C",
+  "app.duplicate.group": "Déjà enregistré dans « %s »",
   "app.edit.aria": "Modifier « %s »",
   "app.edit.fallbackName": "ce signet",
   "app.layout.tiles": "Tuiles",

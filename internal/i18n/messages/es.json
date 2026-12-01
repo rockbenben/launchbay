@@ -234,6 +234,7 @@
   "app.copy.aria": "Copie el enlace para %s",
   "app.copy.done": "Copiado",
   "app.copy.fail": "No se pudo copiar: la dirección está seleccionada ahora, presione Ctrl+C o ⌘C",
+  "app.duplicate.group": "Ya guardado en «%s»",
   "app.edit.aria": "Editar “%s”",
   "app.edit.fallbackName": "este marcador",
   "app.layout.tiles": "Azulejos",
