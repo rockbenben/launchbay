@@ -74,15 +74,10 @@ func TestAppJS_面板后台打开键与回车同判(t *testing.T) {
 	if at < 0 {
 		t.Fatal("app.js 里找不到 ⌘↵ 那一支的 window.open")
 	}
-	// 取那一行所在的一小段：判据必须与 hit 同一个条件式里，不能在别处
-	lineStart := strings.LastIndex(src[:at], "\n")
-	lineEnd := strings.Index(src[at:], "\n")
-	if lineStart < 0 || lineEnd < 0 {
-		t.Fatal("读不出那一行")
-	}
-	line := src[lineStart : at+lineEnd]
-	if !strings.Contains(line, "!hit.external") {
-		t.Errorf("⌘↵ 那一支没有排除 external：同一个条目按回车复制、按它却跳转\n%s", strings.TrimSpace(line))
+	// The nearest conditional must still exclude copy-only items.
+	guard := strings.LastIndex(src[:at], "if (")
+	if guard < 0 || !strings.Contains(src[guard:at], "!hit.external") {
+		t.Error("⌘↵ 那一支没有排除 external")
 	}
 }
 

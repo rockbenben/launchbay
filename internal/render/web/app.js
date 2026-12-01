@@ -3023,6 +3023,46 @@
   ]);
   body.append(cmdk);
 
+  const bookmarkOpensKey = 'lb-bookmark-opens-' + profile;
+  const bookmarkHitLimit = 8;
+  const frequentBookmarkLimit = 3;
+  const frequentBookmarkWindow = 30 * 24 * 60 * 60 * 1000;
+
+  function readBookmarkOpens() {
+    try {
+      const records = JSON.parse(localStorage.getItem(bookmarkOpensKey)) || {};
+      return new Map(Object.entries(records).filter(([, info]) =>
+        Number.isSafeInteger(info?.count) && info.count > 0 && Number.isFinite(info.lastAt)));
+    } catch {
+      return new Map();
+    }
+  }
+
+  function recordBookmarkOpen(row) {
+    const id = row?.dataset.item;
+    if (!id) return;
+    const records = readBookmarkOpens();
+    const count = records.get(id)?.count || 0;
+    records.set(id, { count: count + 1, lastAt: Date.now() });
+    const recent = [...records].sort((a, b) => b[1].lastAt - a[1].lastAt).slice(0, 100);
+    try { localStorage.setItem(bookmarkOpensKey, JSON.stringify(Object.fromEntries(recent))); }
+    catch { /* Storage policy must never block link navigation. */ }
+  }
+
+  function frequentBookmarkRows(rows) {
+    const records = readBookmarkOpens();
+    const oldest = Date.now() - frequentBookmarkWindow;
+    const eligible = [];
+    for (const row of rows) {
+      const info = records.get(row.dataset.item);
+      if (info && info.count >= 2 && info.lastAt >= oldest && row.querySelector('a[href]')) {
+        eligible.push({ row, count: Math.min(info.count, 5), lastAt: info.lastAt });
+      }
+    }
+    eligible.sort((a, b) => b.count - a.count || b.lastAt - a.lastAt);
+    return eligible.slice(0, frequentBookmarkLimit).map(({ row }) => row);
+  }
+
   let cmdkHits = [], cmdkSel = 0;
   function cmdkOpen() {
     // **记住是谁打开它的**（2026-10-20）：关掉时要把焦点还给那一位——
@@ -3063,25 +3103,24 @@
     if (navigator.clipboard?.readText) {
       actions.push({ kind: 'action', label: T('app.cmdk.clipboard'), run: addClipboard });
     }
-    const hits = [];
-    // 从前这里数到 8 就 `break`——一千条那一份实测搜「第」命中 1000 条，
-    // 面板却只列 8 行且**什么都不说**，于是"没有更多了"与"我只给你看 8 条"
-    // 长得一模一样。现在扫完再截，并把剩下的数目变成列表里最后一条真动作：
-    // 选中它并按回车，把这个词交给页面上那个搜索框（整页搜是服务端渲染那条路）。
-    let total = 0;
-    for (const li of document.querySelectorAll('li[data-item]')) {
-      if (!q || itemMatches(li, q)) {
-        total++;
-        if (hits.length < 8) {
-          // `external` 与正文那一支同源：**它没有 <a href> 就是点不动**，
-          // 于是「点不动」这件事在 DOM 上是现成的，不另找判据。
-          hits.push({ kind: 'item', label: li.querySelector('b')?.textContent || '',
-            url: itemURL(li), el: li, external: !li.querySelector('a[href]') });
-        }
-      }
+    // Search still counts all matches before applying the eight-bookmark limit.
+    const rows = [...document.querySelectorAll('li[data-item]')];
+    const matching = q ? rows.filter((row) => itemMatches(row, q)) : rows;
+    const frequent = q ? [] : frequentBookmarkRows(matching);
+    const itemHit = (li) => ({
+      kind: 'item', label: li.querySelector('b')?.textContent || '', url: itemURL(li),
+      el: li, external: !li.querySelector('a[href]'),
+    });
+    const rest = matching.filter((row) => !frequent.includes(row))
+      .slice(0, bookmarkHitLimit - frequent.length);
+    cmdkHits = [
+      ...frequent.map(itemHit),
+      ...actions.filter((x) => !q || x.label.toLowerCase().includes(q)),
+      ...rest.map(itemHit),
+    ];
+    if (q && matching.length > bookmarkHitLimit) {
+      cmdkHits.push({ kind: 'more', label: T('app.cmdk.more', q, matching.length), run: () => toPageSearch(q) });
     }
-    cmdkHits = [...actions.filter((x) => !q || x.label.toLowerCase().includes(q)), ...hits];
-    if (total > hits.length && q) cmdkHits.push({ kind: 'more', label: T('app.cmdk.more', q, total), run: () => toPageSearch(q) });
     cmdkSel = 0;
     cmdkList.replaceChildren();
     for (const h of cmdkHits) {
@@ -3145,6 +3184,7 @@
     }
     cmdkClose();
     if (hit.kind === 'item') {
+      recordBookmarkOpen(hit.el);
       location.href = hit.url;
       return;
     }
@@ -3666,6 +3706,13 @@
   // 书签列表整个在它里面；同文件 1129 行那张 /prefs 独立页也有 main，但它不引 app.js。
   // 退到 body 是为了这一段在别的形状里也不至于因为选不到就静悄悄不绑。
   const dragRoot = document.querySelector('main') || body;
+  function recordCardOpen(e) {
+    if (e.defaultPrevented || multi.on || e.button !== (e.type === 'auxclick' ? 1 : 0)) return;
+    const card = e.target.closest('a.card[href], a.feat-card[href]');
+    if (card) recordBookmarkOpen(card.closest('li[data-item]'));
+  }
+  dragRoot.addEventListener('click', recordCardOpen);
+  dragRoot.addEventListener('auxclick', recordCardOpen);
   dragRoot.addEventListener('dragstart', (e) => {
     const card = e.target.closest && e.target.closest('.card, .feat-card, .plain');
     const li = card && card.closest('li[data-item]');
@@ -4349,7 +4396,10 @@
     if (mod(e) && e.key === 'Enter' && !cmdk.hidden) {
       e.preventDefault();
       const hit = cmdkHits[cmdkSel];
-      if (hit && hit.url && !hit.external) window.open(hit.url, '_blank', 'noopener');
+      if (hit && hit.url && !hit.external) {
+        recordBookmarkOpen(hit.el);
+        window.open(hit.url, '_blank', 'noopener');
+      }
       return;
     }
     if (e.key === 'Escape') {

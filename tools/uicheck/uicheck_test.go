@@ -60,6 +60,10 @@ func TestOfflineQueueConflictInteraction(t *testing.T) {
 	runBrowserSweeps(t, "sweep-offline-conflict.mjs")
 }
 
+func TestFrequentBookmarksInteraction(t *testing.T) {
+	runBrowserSweeps(t, "sweep-frequent-bookmarks.mjs")
+}
+
 func TestDualURLInteraction(t *testing.T) {
 	runBrowserSweeps(t, "sweep-dual-url.mjs")
 }
