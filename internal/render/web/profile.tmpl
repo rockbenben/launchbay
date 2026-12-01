@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Launchbay">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#121417">
+<meta name="theme-color" content="#131417">
 <link rel="manifest" href="/manifest.webmanifest">
 <title>{{.PageTitle}} · {{.Profile.Title}}</title>
 <style>{{.CSS}}</style>
@@ -25,7 +25,7 @@
        同名，进门之后认不出自己在谁的台上。今天档案名挪到了右上角那颗常驻的
        徽标上（见下面 profmenu 那段），"认人"这一维没有丢，只是不再占用标题那一格。 */}}
   <h1 title="{{.PageTitle}}">{{.PageTitle}}</h1>
-  {{if .LinkMode}}<span class="badge link-mode" title="{{.T "link.basis"}} · {{.T (printf "link.rule.%s" .LinkRule)}}">{{.T (printf "link.mode.%s" .LinkMode)}}</span>{{end}}
+  {{if .LinkMode}}<span class="badge link-mode" data-link-mode="{{.LinkMode}}" data-link-rule="{{.LinkRule}}" title="{{.T "link.basis"}} · {{.T (printf "link.rule.%s" .LinkRule)}}">{{.T (printf "link.mode.%s" .LinkMode)}}</span>{{end}}
   <form class="search" method="get" action="/" role="search">
     <input type="search" name="q" value="{{.Query}}" aria-label="{{.T "profile.search.aria"}}" placeholder="{{.T "profile.search.placeholder"}}">
     {{if .Query}}<a class="search-clear" href="/" aria-label="{{.T "app.search.clear"}}" title="{{.T "app.search.clear"}}">×</a>

@@ -87,6 +87,43 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   // Safari 可能先发送 compositionend，再发送用于确认选词的 keydown。
   const composing = (e) => e.isComposing || e.keyCode === 229;
+  const pickedIconSvgs = new Map();
+  function previewHue(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+    return (h >>> 0) % 360;
+  }
+  function makeCardPreview() {
+    const icBox = el('span', { class: 'ic-box' });
+    const titleEl = el('b');
+    const subEl = el('i');
+    const box = el('div', { class: 'sheet-preview', 'aria-hidden': 'true' }, [
+      icBox,
+      el('span', { class: 'sheet-preview-body' }, [titleEl, subEl]),
+    ]);
+    function update({ name = '', url = '', desc = '', iconValue = '', iconImg = '', fallbackSvg = null }) {
+      const addr = bookmarkAddress(url);
+      let host = '';
+      try { host = new URL(addr).host; } catch { host = addr; }
+      const label = name.trim() || host || T('app.ph.title');
+      titleEl.textContent = label;
+      subEl.textContent = desc.trim() || host || 'https://';
+      const svg = iconValue && iconValue !== 'auto'
+        ? (pickedIconSvgs.get(iconValue) || document.querySelector(`li[data-icon-name="${CSS.escape(iconValue)}"] .ic-svg`) || fallbackSvg)
+        : null;
+      if (uploadedIcon(iconValue)) {
+        icBox.replaceChildren(siteIconImage(iconValue));
+      } else if (iconValue === 'auto' && iconImg) {
+        icBox.replaceChildren(siteIconImage(iconImg));
+      } else if (svg) {
+        icBox.replaceChildren(svg.cloneNode(true));
+      } else {
+        const ch = (Array.from(label)[0] || '?').toUpperCase();
+        icBox.replaceChildren(el('span', { class: 'ic', style: '--chip-h:' + previewHue(label), text: ch }));
+      }
+    }
+    return { box, update };
+  }
   const el = (tag, attrs = {}, kids = []) => {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
@@ -274,6 +311,7 @@
     pickShape('tiles');
     urlErr.textContent = '';
     say('');
+    refreshAddPreview();
   }
 
   let sheetOpener;
@@ -413,6 +451,45 @@
     firstAdd.hidden = false;
     firstAdd.addEventListener('click', () => openSheet(true));
   }
+  const linkBadge = $('.bookmark-header .link-mode[data-link-mode]');
+  if (linkBadge) {
+    linkBadge.setAttribute('role', 'button');
+    linkBadge.tabIndex = 0;
+    const toggleLinkMode = async () => {
+      if (linkBadge.getAttribute('aria-disabled') === 'true') return;
+      const mode = linkBadge.dataset.linkMode;
+      const rule = linkBadge.dataset.linkRule;
+      const next = rule === 'manual' ? 'auto' : (mode === 'wan' ? 'lan' : 'wan');
+      linkBadge.setAttribute('aria-disabled', 'true');
+      try {
+        const res = await fetch('/prefs', {
+          method: 'POST',
+          body: new URLSearchParams({ linkMode: next }),
+          credentials: 'same-origin',
+        });
+        if (!res.ok) throw new Error(T('app.opsServerError', res.status));
+        if (res.headers.get('X-LB-Profile') !== profile) throw new Error(T('app.opsGone'));
+        reloadKeepingPlace();
+      } catch (err) {
+        showBanner(T('app.applyOps.fail', T('app.ops.prefs'), err instanceof TypeError ? T('app.netErr') : err.message), 'warn');
+        linkBadge.removeAttribute('aria-disabled');
+      }
+    };
+    linkBadge.addEventListener('click', toggleLinkMode);
+    linkBadge.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLinkMode(); }
+    });
+  }
+  const sideNav = $('.side .gnav');
+  if (sideNav && $('#lb-prefs')) {
+    sideNav.append(el('button', {
+      type: 'button', class: 'side-new-group', text: T('app.group.new'),
+      on: { click: async () => {
+        await prefsOpen('groups');
+        $('#lb-prefs .prefs-group-add')?.focus();
+      } },
+    }));
+  }
   // Keep touch dialogs inside the visible area when the keyboard opens.
   if (window.visualViewport) {
     const viewport = window.visualViewport;
@@ -537,7 +614,20 @@
   // 从前两颗都是 .fld 那张脸，实测并排等宽等色，主操作只能靠读字认（batch11 P8）。
   const saveBtn = el('button', { type: 'submit', class: 'fld primary', text: T('app.save') });
   const moreBtn = el('button', { type: 'button', class: 'fld more', text: T('app.saveMore'), on: { click: () => submit(true) } });
-  const addSiteIcon = siteIconControls(fIcon, fUrl, () => !sheet.hidden);
+  const addPreview = makeCardPreview();
+  let addSiteIcon;
+  const refreshAddPreview = () => addPreview.update({
+    name: fTitle.value,
+    url: fUrl.value,
+    desc: fDesc.value,
+    iconValue: fIcon.value,
+    iconImg: addSiteIcon?.previewSrc?.() || '',
+  });
+  addSiteIcon = siteIconControls(fIcon, fUrl, () => !sheet.hidden, refreshAddPreview);
+  fUrl.addEventListener('input', refreshAddPreview);
+  fTitle.addEventListener('input', refreshAddPreview);
+  fDesc.addEventListener('input', refreshAddPreview);
+  fIcon.addEventListener('change', refreshAddPreview);
 
   // **`class: 'sheet-form'` 不是装饰**（2026-10-21 修）：这一层要按**列**排，
   // 字段与字段之间留 10px 缝（见 app.css 那条 `.sheet-form`）。
@@ -552,26 +642,21 @@
     novalidate: '',
     on: { submit: (e) => { e.preventDefault(); submit(false); } },
   }, [
+    addPreview.box,
     el('div', { class: 'fld-group' }, [el('label', { text: T('app.field.url') }, [fUrl]), urlErr]),
     // 字段名与就地编辑统一成「名称」（数据里就是 name）。这里从前叫「标题」、
     // 就地编辑叫「名字」——同一个东西在两层里两个名字。
-    el('label', { text: T('app.field.title') }, [fTitle]),
-    el('label', { text: T('app.field.desc') }, [fDesc]),
-    // **这一格从前没有标签**（2026-10-14 实拍修掉）：`el('label', {}, [...])` 里
-    // 一个字都没有，于是下拉框在屏幕上是一个没有名字的控件，读屏里是
-    // 「组合框，应用」——听不出它管的是哪一维。旁边四格（地址/名字/描述/图标）
-    // 全都有标签，缺的就是这一格，看着像忘了写而不是有意的。
-    // `app.field.group` 这个 key **早就躺在各门词典里**（服务端按当前语言从语言包提取），
-    // 而全仓再没有第二处引用它——所以这不是新增文案，是把一条早就写好、
-    // 一直没人接的判据接回去。（写这一行注释时先 grep 过：它此前只被声明。）
-    // **新分组名那一格有自己的 label**（2026-10-20）：它从前跟分组下拉共用一个
-    // <label>，于是「新分组名」输入框的可及名也是「分组」——两个控件同名，
-    // 读屏分不出哪个是哪个。
-    el('label', { text: T('app.field.group') }, [fGroup]),
+    el('div', { class: 'sheet-row2' }, [
+      el('label', { text: T('app.field.title') }, [fTitle]),
+      el('label', { text: T('app.field.group') }, [fGroup]),
+    ]),
     fNewGroupLabel,
     fGroupShapeWrap,
-    addWAN,
-    addSiteIcon.field,
+    el('div', { class: 'sheet-extra' }, [
+      el('label', { text: T('app.field.desc') }, [fDesc]),
+      addWAN,
+      addSiteIcon.field,
+    ]),
     el('div', { class: 'sheet-actions' }, [saveBtn, moreBtn]),
     status,
   ]);
@@ -648,8 +733,12 @@
     }
   }
 
-  async function prefsOpen() {
+  async function prefsOpen(tab = '') {
     if (!prefsSheet) return;
+    if (tab) {
+      prefsTab = tab;
+      rememberPrefsTab('prefs-tab-' + tab);
+    }
     if (!prefsLoaded) {
       try {
         // **带上记住的那一节**：面板是服务端渲染的，而"停在哪"活在 `?tab=` 上
@@ -673,8 +762,15 @@
         wirePrefsPanel(prefsSheet);
         prefsLoaded = true;
       } catch {
-        location.href = '/prefs';
+        location.href = '/prefs' + (tab ? '?tab=' + encodeURIComponent(tab) : '');
         return;
+      }
+    } else if (tab) {
+      const radio = prefsSheet.querySelector('#prefs-tab-' + tab);
+      if (radio) {
+        radio.checked = true;
+        const panes = prefsSheet.querySelector('.prefs-panes');
+        if (panes) panes.scrollTop = 0;
       }
     }
     prefsSheet.hidden = false;
@@ -1141,7 +1237,7 @@
   }
   iconChoices([]);
 
-  function siteIconControls(select, address, active) {
+  function siteIconControls(select, address, active, onPreview) {
     const status = el('p', { class: 'sheet-status site-icon-status', role: 'status' });
     const iconSource = el('a', { target: '_blank', rel: 'noopener noreferrer', text: T('app.icon.find') });
     const backup = el('button', {
@@ -1197,6 +1293,7 @@
       } else {
         status.replaceChildren();
       }
+      onPreview?.();
     };
     const resetSite = () => {
       request = null;
@@ -1223,8 +1320,10 @@
         if (result.favicon) {
           syncDownload(result.favicon);
           status.replaceChildren(siteIconImage(result.favicon), T('app.icon.ready'));
+          onPreview?.();
         } else {
           status.textContent = T('app.icon.unavailable');
+          onPreview?.();
         }
       }).catch((error) => {
         if (!isCurrent()) return;
@@ -1294,6 +1393,7 @@
         status, fileInput, downloadHint,
       ]),
       syncDownload,
+      previewSrc: () => resolvedIcon || status.querySelector('img')?.getAttribute('src') || '',
       pending: () => upload?.promise || (request?.pending && request.url === bookmarkAddress(address.value) ? request.promise : null),
       load,
       reset: () => {
@@ -1706,6 +1806,8 @@
   function pickIcon(name) {
     const sel = iconPick.sel;
     if (!sel || !name) return;
+    const svg = iconPick.panel?.querySelector(`.icpick-tile[data-name="${CSS.escape(name)}"] svg`);
+    if (svg) pickedIconSvgs.set(name, svg.cloneNode(true));
     // 图库给的名字多半不在 resolve 的候选里（候选至多 5 条），所以要自己补一颗
     if (![...sel.options].some((o) => o.value === name)) {
       sel.append(el('option', { value: name, text: iconLabel(name) }));
@@ -2082,6 +2184,7 @@
       if (url === fUrl.value.trim()) addSiteIcon.syncDownload(r.favicon);
       const nextIcon = iconTouched ? fIcon.value : (r.favicon ? 'auto' : '');
       fillIconChoices(fIcon, r.iconCandidates, nextIcon);
+      refreshAddPreview();
       // **只承诺标题**（2026-10-25）：resolve 可以只读到 title（description 只认
       // og:description，icon 也可能抓不到）；旧文案「标题、说明和图标」会在两格
       // 空着时说假话。空着的字段自己看得见，状态别替它们打包票。
@@ -2704,7 +2807,7 @@
   // 的，而这一页按档案渲染）。key 用 radio 的 id 去掉前缀那截（look/out/groups），
   // 服务端那张名单不认就落回第一颗（httpapi 的 prefsTab）。
   const PREFS_TAB_KEY = 'lb-prefs-tab-' + profile;
-  const prefsTab = (() => { try { return sessionStorage.getItem(PREFS_TAB_KEY) || ''; } catch { return ''; } })();
+  let prefsTab = (() => { try { return sessionStorage.getItem(PREFS_TAB_KEY) || ''; } catch { return ''; } })();
   const rememberPrefsTab = (id) => {
     const v = String(id || '').replace(/^prefs-tab-/, '');
     try { sessionStorage.setItem(PREFS_TAB_KEY, v); } catch { /* 存不下就当没记 */ }
@@ -3559,8 +3662,25 @@
     const curIcon = li.dataset.iconName || '';
     const ic = el('select', { id: 'lb-edit-icon', class: 'fld' });
     fillIconChoices(ic, [], curIcon);
-    const siteIcon = siteIconControls(ic, u, () => form.isConnected);
-    if (curIcon === 'auto') siteIcon.syncDownload(li.querySelector('.ic-img')?.getAttribute('src'));
+    const existingImg = li.querySelector('.ic-img')?.getAttribute('src') || '';
+    const existingSvg = li.querySelector('.ic-svg');
+    const editPreview = makeCardPreview();
+    let siteIcon;
+    const refreshEditPreview = () => editPreview.update({
+      name: n.value,
+      url: u.value,
+      desc: d.value,
+      iconValue: ic.value,
+      iconImg: siteIcon?.previewSrc?.() || existingImg,
+      fallbackSvg: ic.value === curIcon ? existingSvg : null,
+    });
+    siteIcon = siteIconControls(ic, u, () => form.isConnected, refreshEditPreview);
+    if (curIcon === 'auto') siteIcon.syncDownload(existingImg);
+    n.addEventListener('input', refreshEditPreview);
+    u.addEventListener('input', refreshEditPreview);
+    d.addEventListener('input', refreshEditPreview);
+    ic.addEventListener('change', refreshEditPreview);
+    refreshEditPreview();
     let saving = false;
     const save = el('button', { type: 'submit', class: 'fld primary', text: T('app.generic.save') });
     const feedback = el('p', { class: 'sheet-status bad fieldmsg', role: 'alert' });
@@ -3684,11 +3804,17 @@
         },
       },
     }, [el('h2', { id: 'lb-edit-h', text: T('app.edit.aria', name || T('app.edit.fallbackName')) }),
-        el('label', { text: T('app.field.title') }, [n]), el('label', { text: T('app.field.desc') }, [d]),
+        editPreview.box,
+        el('div', { class: 'sheet-row2' }, [
+          el('label', { text: T('app.field.title') }, [n]),
+          el('label', { text: T('app.field.group') }, [gs]),
+        ]),
         el('div', { class: 'fld-group' }, [el('label', { text: T('app.field.url') }, [u]), addressError]),
-        el('label', { text: T('app.field.group') }, [gs]),
-        editWAN,
-        siteIcon.field,
+        el('div', { class: 'sheet-extra' }, [
+          el('label', { text: T('app.field.desc') }, [d]),
+          editWAN,
+          siteIcon.field,
+        ]),
         feedback,
         el('div', { class: 'row' }, [
           save,
