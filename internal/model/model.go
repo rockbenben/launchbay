@@ -181,8 +181,9 @@ type Profile struct {
 	// （上传那条端点算出来的）与读侧的净化（render）两处，盘上写坏的值最多是
 	// "这张背景不见了"，而把档案判成坏档会让连得进这台机器的人都进不去。
 	// 那个形状由 check.go 的 ValidBackground 认（判据一份，写侧与读侧共用）。
-	Background    string `json:"background"`
-	BackgroundOff bool   `json:"backgroundOff"`
+	Background      string `json:"background"`
+	BackgroundOff   bool   `json:"backgroundOff"`
+	BackgroundColor string `json:"backgroundColor"`
 	// Language 是**这一份自己的界面语言**（2026-10-20 加）。
 	//
 	// 空串 = **没选过** = 跟着站级的默认语言（管理员在管理页设的那一个，住在

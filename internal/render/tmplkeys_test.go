@@ -130,6 +130,14 @@ func Test每个分组颜色都有语言包里的那一句(t *testing.T) {
 			}
 		}
 	}
+	for _, slug := range model.BackgroundColorKeys {
+		key := "prefs.bgColor." + slug
+		for _, lang := range i18n.All {
+			if got := i18n.Load(lang).T(key); strings.HasPrefix(got, "⟨") {
+				t.Errorf("%s 的 %q 缺了（背景色块的 aria-label 会印出尖括号）", lang, key)
+			}
+		}
+	}
 }
 
 // goSources 给出要扫的 Go 源文件（**测试文件不算**：它们钉的是行为不是入口）。
@@ -219,7 +227,7 @@ func Test语言包里有模板一处没用上的key(t *testing.T) {
 		if !used[k] && !strings.HasPrefix(k, "app.") &&
 			!strings.HasPrefix(k, "notice.") && !strings.HasPrefix(k, "admin.disable.title.") &&
 			!strings.HasPrefix(k, "history.by.") && !strings.HasPrefix(k, "history.op.") &&
-			!strings.HasPrefix(k, "prefs.color.") {
+			!strings.HasPrefix(k, "prefs.color.") && !strings.HasPrefix(k, "prefs.bgColor.") {
 			orphans = append(orphans, k)
 		}
 	}

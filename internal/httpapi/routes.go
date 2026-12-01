@@ -127,7 +127,7 @@ func (s *Server) routes() []route {
 		// urlencoded 的 /prefs：两件事的 422 字段名单各管各的。三个动作
 		// （上传/移除/暂时不显示）共用这一个端点，一次按下 = 一个意图。
 		{Method: "POST", Pattern: "/prefs/background", Cred: credSession,
-			Summary: "改这一页自己的背景图（上传/移除/暂时不显示，仅会话，multipart 表单通路）", H: s.handlePrefsBackground},
+			Summary: "改这一页自己的背景图或背景色（上传/选色/移除/暂时不显示，仅会话，表单通路）", H: s.handlePrefsBackground},
 		// 「点开书签」那一格：当前标签页 / 新标签页。**它走 applyBatch 那条书签写
 		// 通路**（rev + 快照 + 审计），因为 openInNewTab 住在书签文档里而不是
 		// profile.json——与 /prefs/group 同一份收尾（applyPrefsOps）。

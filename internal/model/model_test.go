@@ -300,3 +300,34 @@ func TestGroupAccentPalette_每颗色都有名字且是合法颜色(t *testing.T
 		t.Error("色板之外的颜色被判非法了：「自定义」那一格走的正是这条")
 	}
 }
+
+func TestBackgroundColorPalette_每颗色都有名字且是合法颜色(t *testing.T) {
+	if len(BackgroundColorPalette) != len(BackgroundColorKeys) {
+		t.Fatalf("背景色板 %d 颗、色名键 %d 个", len(BackgroundColorPalette), len(BackgroundColorKeys))
+	}
+	seen := map[string]bool{}
+	for i, c := range BackgroundColorPalette {
+		if !ValidAccent(c) {
+			t.Errorf("第 %d 颗背景色 %q 不是合法 hex", i, c)
+		}
+		if seen[c] {
+			t.Errorf("第 %d 颗背景色 %q 与前面重复", i, c)
+		}
+		seen[c] = true
+		if BackgroundColorKeys[i] == "" {
+			t.Errorf("第 %d 颗背景色没有名字键", i)
+		}
+		for _, r := range BackgroundColorKeys[i] {
+			if !(r >= 'a' && r <= 'z') {
+				t.Errorf("第 %d 颗背景色名字键 %q 不是纯小写字母", i, BackgroundColorKeys[i])
+				break
+			}
+		}
+	}
+	if InBackgroundColorPalette("#123456") {
+		t.Error("InBackgroundColorPalette 把一个不在表里的 hex 说成在表里")
+	}
+	if !InBackgroundColorPalette(BackgroundColorPalette[0]) {
+		t.Error("InBackgroundColorPalette 未认出预设色板颜色")
+	}
+}

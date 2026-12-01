@@ -91,7 +91,7 @@
         }
       }
     },
-    "/app.d15d53cdb7b9.js": {
+    "/app.95036e01365e.js": {
       "get": {
         "summary": "⑤ 的应用脚本（内容指纹命名，immutable）",
         "x-credential": "none",
@@ -116,7 +116,7 @@
         }
       }
     },
-    "/app.c2581cc78762.css": {
+    "/app.5d1a02b7112f.css": {
       "get": {
         "summary": "⑤/⑥ 的交互样式（内容指纹命名，immutable）",
         "x-credential": "none",
@@ -763,14 +763,14 @@
     },
     "/prefs/background": {
       "post": {
-        "summary": "改这一页自己的背景图（上传/移除/暂时不显示，仅会话，multipart 表单通路）",
+        "summary": "改这一页自己的背景图或背景色（上传/选色/移除/暂时不显示，仅会话，表单通路）",
         "x-credential": "session",
         "security": [
           {
             "sessionCookie": []
           }
         ],
-        "description": "浏览器表单通路，**AI 不走这条**（本产品没有为背景图开 JSON 面：没有脚本或扩展会替人挑自己的壁纸）。**三件事共用这一个端点**：上传/换一张、移除、暂时不显示/恢复显示——一次按下 = 一个意图（与 `/prefs/group` 同一处置）。\n\n**上传必须 `multipart/form-data`**（文件走不了 urlencoded）；移除与暂时不显示那两张是 urlencoded，本端点两种编码都收。而这正是不并进 `POST /prefs` 的原因——那一条的字段名单是 theme|view|layout|addrLevel|pageTitle|language，把一张几 MB 的图塞进去，那句「至少给一个字段」就会开始管到不属于它的东西。面板上那三张表单里只有「上传」那一张带文件字段，另两张（移除 / 暂时不显示）是 urlencoded，本端点两种编码都收。\n\n字段：`<input type=file name=file>`（**按魔数嗅探类型，不信浏览器给的 Content-Type**；只认 png/jpg/webp/gif——**svg 一律拒**，背景是铺满整屏的位图，而 svg 是一整类执行面；上限 4 MiB）、`remove=1`、`hidden=1|0`。\n\n落点 `data/backgrounds/<档案 id>/<16 位内容哈希>.<后缀>`：**按档案分目录**，于是「删除」只需要删自己那一个文件（单份内容寻址会让 A 删掉之后 B 的背景跟着消失，而「还有谁在用」这个问题的答案会变）；内容寻址那一半让换一张必然换一个 URL（immutable 缓存立刻失效，不会把上一张当这一张端出来）。\n\n写 profile.json 的 `background` / `backgroundOff` 两个键：**不动 rev、不做快照、不写审计行**（与那四条台面动作同类），而它**不随书签导出走**（导出只带 bookmarks.json，背景跟着这台机器与这一份档案走）。换一张会自动把 `backgroundOff` 归位——「暂时不显示」说的是「我不想看**那张**」，而人刚给了新的一张。\n\n形状错 / 不是位图 / 太大 / 零字节 → **422 点名 `file`**（这一格的值不合法，与「这台机器坏了」是两件事，人能自己改）；什么都没带 → 422（不是静默 303，那会让拼错的字段名返回成功）。成功 303 回 `/prefs`——背景这一节在面板上，改完接着还能按下一颗。档案读不出来（坏档）走与 `/prefs` 同一条分诊（503）；带令牌一律 **303 回选择页，不是 403**（与 `GET /prefs` 同族同答法：`selfProfileOnly` 对 bearer 的答法是 redirectPicker）。",
+        "description": "浏览器表单通路，**AI 不走这条**（本产品没有为背景图开 JSON 面：没有脚本或扩展会替人挑自己的壁纸）。**以下几件事共用这一个端点**：上传/换一张背景图、选择预设或自定义纯色背景（`color` / `apply_custom=1` + `custom`）、移除背景图、暂时不显示/恢复显示背景图——一次按下 = 一个意图（与 `/prefs/group` 同一处置）。\n\n**上传必须 `multipart/form-data`**（文件走不了 urlencoded）；选色、移除与暂时不显示是 urlencoded，本端点两种编码都收。而这正是不并进 `POST /prefs` 的原因——那一条的字段名单是 theme|view|layout|addrLevel|pageTitle|language|linkMode，把一张几 MB 的图塞进去，那句「至少给一个字段」就会开始管到不属于它的东西。\n\n字段：`<input type=file name=file>`（**按魔数嗅探类型，不信浏览器给的 Content-Type**；只认 png/jpg/webp/gif——**svg 一律拒**，背景是铺满整屏的位图，而 svg 是一整类执行面；上限 4 MiB）、`color`（`#rgb`/`#rrggbb` 或空串清空纯色）、`apply_custom=1` + `custom`（`#rgb`/`#rrggbb`）、`remove=1`、`hidden=1|0`。\n\n落点 `data/backgrounds/<档案 id>/<16 位内容哈希>.<后缀>`：**按档案分目录**，于是「删除」只需要删自己那一个文件（单份内容寻址会让 A 删掉之后 B 的背景跟着消失，而「还有谁在用」这个问题的答案会变）；内容寻址那一半让换一张必然换一个 URL（immutable 缓存立刻失效，不会把上一张当这一张端出来）。\n\n写 profile.json 的 `background` / `backgroundOff` / `backgroundColor` 三个键：**不动 rev、不做快照、不写审计行**（与那四条台面动作同类），而背景图**不随书签导出走**（导出只带 bookmarks.json，背景跟着这台机器与这一份档案走）。换一张或点「恢复显示」会自动把 `backgroundOff` 归位；若当前已有背景图时选择纯色或默认，会将 `backgroundOff` 设为 `true`（不删除原图文件，纯色即时生效）。\n\n形状错 / 不是位图 / 太大 / 零字节 → **422 点名 `file`**；颜色非法 → **422 点名 `color`/`custom`**；什么都没带 → 422（不是静默 303，那会让拼错的字段名返回成功）。成功 303 回 `/prefs`——背景这一节在面板上，改完接着还能按下一颗。档案读不出来（坏档）走与 `/prefs` 同一条分诊（503）；带令牌一律 **303 回选择页，不是 403**（与 `GET /prefs` 同族同答法：`selfProfileOnly` 对 bearer 的答法是 redirectPicker）。",
         "requestBody": {
           "required": true,
           "content": {
@@ -782,6 +782,21 @@
                     "type": "string",
                     "format": "binary",
                     "description": "**按魔数嗅探类型，不信浏览器给的 Content-Type**；只认 png/jpg/webp/gif，**svg 一律拒**（背景是铺满整屏的位图，而 svg 是一整类执行面）；上限 4 MiB。"
+                  },
+                  "color": {
+                    "type": "string",
+                    "description": "预设纯色背景（`#rgb`/`#rrggbb`）或空串（回到主题默认底色）。"
+                  },
+                  "custom": {
+                    "type": "string",
+                    "description": "自定义纯色背景（`#rgb`/`#rrggbb`），需配合 `apply_custom=1` 生效。"
+                  },
+                  "apply_custom": {
+                    "type": "string",
+                    "enum": [
+                      "1"
+                    ],
+                    "description": "`1` = 应用 `custom` 指定的纯色背景。"
                   },
                   "remove": {
                     "type": "string",
@@ -805,6 +820,21 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "color": {
+                    "type": "string",
+                    "description": "预设纯色背景（`#rgb`/`#rrggbb`）或空串（回到主题默认底色）。"
+                  },
+                  "custom": {
+                    "type": "string",
+                    "description": "自定义纯色背景（`#rgb`/`#rrggbb`），需配合 `apply_custom=1` 生效。"
+                  },
+                  "apply_custom": {
+                    "type": "string",
+                    "enum": [
+                      "1"
+                    ],
+                    "description": "`1` = 应用 `custom` 指定的纯色背景。"
+                  },
                   "remove": {
                     "type": "string",
                     "enum": [

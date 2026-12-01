@@ -131,14 +131,16 @@ func (s *Server) handlePrefsBackground(w http.ResponseWriter, r *http.Request) {
 	hidden := r.FormValue("hidden")
 	wantsHide := hidden == "1"
 	wantsShow := hidden == "0"
+	colors, hasColor := r.Form["color"]
+	wantsCustom := r.FormValue("apply_custom") == "1"
 
 	file, header, fileErr := r.FormFile("file")
 	hasFile := fileErr == nil && header != nil && header.Filename != ""
 
-	if !hasFile && !wantsRemove && !wantsHide && !wantsShow {
+	if !hasFile && !wantsRemove && !wantsHide && !wantsShow && !hasColor && !wantsCustom {
 		// "没说要改什么"不是"什么都不做然后成功"（与 handlePrefs 同一句）。
 		writeFieldErrors(w, http.StatusUnprocessableEntity, []fieldError{
-			{Kind: apierr.FieldInvalid, Field: "file", Reason: "要选一张图，或者按下「移除」/「暂时不显示」/「恢复显示」"},
+			{Kind: apierr.FieldInvalid, Field: "file", Reason: "要选一张图、挑一个背景色，或者按下「移除」/「暂时不显示」/「恢复显示」"},
 		})
 		return
 	}
@@ -187,6 +189,33 @@ func (s *Server) handlePrefsBackground(w http.ResponseWriter, r *http.Request) {
 			// 换了一张新的，"暂时不显示"就不该继续挂着：那是在说"我不想看
 			// **那张**"，而人刚给了新的一张。
 			p.BackgroundOff = false
+		case wantsCustom:
+			c := strings.ToLower(strings.TrimSpace(r.FormValue("custom")))
+			if c == "" || !model.ValidAccent(c) {
+				writeFieldErrors(w, http.StatusUnprocessableEntity, []fieldError{
+					{Kind: apierr.FieldInvalid, Field: "custom", Reason: "背景色须为 #rgb 或 #rrggbb"}})
+				answered = true
+				return nil
+			}
+			p.BackgroundColor = c
+			if p.Background != "" {
+				p.BackgroundOff = true
+			}
+		case hasColor:
+			var c string
+			if len(colors) == 1 {
+				c = strings.ToLower(strings.TrimSpace(colors[0]))
+			}
+			if len(colors) != 1 || !model.ValidAccent(c) {
+				writeFieldErrors(w, http.StatusUnprocessableEntity, []fieldError{
+					{Kind: apierr.FieldInvalid, Field: "color", Reason: "背景色须为 #rgb、#rrggbb 或空串"}})
+				answered = true
+				return nil
+			}
+			p.BackgroundColor = c
+			if p.Background != "" {
+				p.BackgroundOff = true
+			}
 		case wantsRemove:
 			if p.Background != "" {
 				if err := s.deps.Store.RemoveBackground(id, p.Background); err != nil && !errors.Is(err, store.ErrNotFound) {

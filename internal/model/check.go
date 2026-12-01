@@ -145,11 +145,25 @@ var (
 		"#4488ff", "#1e9c88", "#449e47", "#ab8626",
 		"#de6b1b", "#e0574f", "#9b6ce7", "#db61a1",
 	}
+
+	// BackgroundColorKeys 与 BackgroundColorPalette 给页面背景色块提供名称键与预设 hex。
+	// 同 GroupAccentPalette 纪律：两者长度与顺序严格一致，且不在白名单里的任意合法 hex
+	// 仍可通过自定义取色器写入 profile.json 的 backgroundColor。
+	BackgroundColorKeys = []string{
+		"sand", "mist", "sage", "lavender", "rose", "midnight", "pine", "plum",
+	}
+	BackgroundColorPalette = []string{
+		"#f3ede2", "#e9eff6", "#e8f1eb", "#f3ecf4",
+		"#f6ecec", "#1b2332", "#182722", "#231f2a",
+	}
 )
 
 func init() {
 	if len(GroupAccentPalette) != len(GroupAccentColorKeys) {
 		panic("色板与色名键必须同数同序：加了一颗色忘了起名字，读屏就少一个可及名")
+	}
+	if len(BackgroundColorPalette) != len(BackgroundColorKeys) {
+		panic("背景色板与色名键必须同数同序")
 	}
 }
 
@@ -159,6 +173,16 @@ func init() {
 func InGroupAccentPalette(accent string) bool {
 	for _, c := range GroupAccentPalette {
 		if c == accent {
+			return true
+		}
+	}
+	return false
+}
+
+// InBackgroundColorPalette 判某个背景色是不是预设色板里的那一档，供面板决定高亮预设还是自定义取色器。
+func InBackgroundColorPalette(color string) bool {
+	for _, c := range BackgroundColorPalette {
+		if c == color {
 			return true
 		}
 	}

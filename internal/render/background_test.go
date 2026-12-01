@@ -99,6 +99,8 @@ func TestPrefsPanel_背景那一节画得出来且三张表单各自只交自己
 		t.Error("面板里没有背景预览")
 	}
 	for _, want := range []string{
+		`name="color"`,
+		`name="apply_custom"`,
 		`action="/prefs/background" enctype="multipart/form-data"`, // 上传那一张
 		`name="file"`,             // 字段名
 		`name="hidden" value="1"`, // 显示着 → 给的是「暂时不显示」
@@ -108,8 +110,8 @@ func TestPrefsPanel_背景那一节画得出来且三张表单各自只交自己
 			t.Errorf("面板里少了 %q", want)
 		}
 	}
-	if strings.Count(body, `action="/prefs/background"`) != 3 {
-		t.Errorf("背景这一节该有三张独立表单（一次按下只改一件事），实到 %d 张",
+	if strings.Count(body, `action="/prefs/background"`) != 4 {
+		t.Errorf("背景这一节该有四张独立表单（选色 + 上传 + 隐藏/显示 + 移除），实到 %d 张",
 			strings.Count(body, `action="/prefs/background"`))
 	}
 	// 「暂时不显示」与「恢复显示」**只画一颗**：都画出来的话，页面上同时有两颗，
@@ -233,4 +235,58 @@ func mustPage(t *testing.T, s *store.Store, id string) []byte {
 		t.Fatal(err)
 	}
 	return p.Body
+}
+
+func setBGColor(t *testing.T, s *store.Store, id, color string) {
+	t.Helper()
+	if err := s.WithProfileLock(id, func() error {
+		p, err := s.LoadProfile(id)
+		if err != nil {
+			return err
+		}
+		p.BackgroundColor = color
+		return s.SaveProfile(p)
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestProfilePage_自定义纯色背景与图片优先级(t *testing.T) {
+	s := seeded(t)
+	save(t, s, "dad", "爸爸的书签", "yt")
+
+	// 1. 深色纯色背景：data-bg-tone="dark" 且写入 --bg:#1b2332
+	setBGColor(t, s, "dad", "#1b2332")
+	body := string(mustPage(t, s, "dad"))
+	if !strings.Contains(body, `data-bg-tone="dark"`) || !strings.Contains(body, `--bg:#1b2332`) {
+		t.Errorf("深色纯色背景未正确渲染到 <html>：%.300s", body)
+	}
+
+	// 2. 浅色纯色背景：data-bg-tone="light" 且写入 --bg:#e8f1eb
+	setBGColor(t, s, "dad", "#e8f1eb")
+	body = string(mustPage(t, s, "dad"))
+	if !strings.Contains(body, `data-bg-tone="light"`) || !strings.Contains(body, `--bg:#e8f1eb`) {
+		t.Errorf("浅色纯色背景未正确渲染到 <html>：%.300s", body)
+	}
+
+	// 3. 启用背景图时图片优先于纯色；隐藏背景图后回退到纯色
+	setBG(t, s, "dad", "0123456789abcdef.jpg", false)
+	body = string(mustPage(t, s, "dad"))
+	if !strings.Contains(body, `data-bg="1"`) || strings.Contains(body, `data-bg-tone=`) {
+		t.Errorf("图片启用时应优先渲染图片而非纯色：%.300s", body)
+	}
+	setBG(t, s, "dad", "0123456789abcdef.jpg", true)
+	body = string(mustPage(t, s, "dad"))
+	if strings.Contains(body, `data-bg="1"`) || !strings.Contains(body, `data-bg-tone="light"`) {
+		t.Errorf("图片隐藏后应回退显示纯色背景：%.300s", body)
+	}
+
+	// 4. 非法颜色值被净化丢弃
+	setBG(t, s, "dad", "", false)
+	setBGColor(t, s, "dad", `#fff;color:red`)
+	body = string(mustPage(t, s, "dad"))
+	head := body[:strings.Index(body, "<head>")]
+	if strings.Contains(head, `data-bg-tone=`) || strings.Contains(head, `--bg:`) || strings.Contains(body, `color:red`) {
+		t.Errorf("非法纯色值不应写入页面：%.300s", body)
+	}
 }

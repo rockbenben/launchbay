@@ -1,5 +1,5 @@
 {{define "profile"}}<!doctype html>
-<html lang="{{.Lang}}"{{with .Dir}} dir="{{.}}"{{end}}{{with .Theme}} data-theme="{{.}}"{{end}}{{with .Background}} data-bg="1" style="background-image:linear-gradient(var(--scrim),var(--scrim)),url({{.}})"{{end}}>
+<html lang="{{.Lang}}"{{with .Dir}} dir="{{.}}"{{end}}{{with .Theme}} data-theme="{{.}}"{{end}}{{if .Background}} data-bg="1" style="background-image:linear-gradient(var(--scrim),var(--scrim)),url({{.Background}})"{{else if .BackgroundColorCSS}} data-bg-tone="{{.BackgroundTone}}" style="--bg:{{.BackgroundColorCSS}};--scrim:color-mix(in srgb,{{.BackgroundColorCSS}} 84%,transparent)"{{end}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -700,6 +700,25 @@
         {{end}}
       </div>
       <p class="hint">{{.T "prefs.bg.hint"}}</p>
+      <form method="post" action="/prefs/background" class="prefs-bg-colors">
+        <div class="prefs-bg-swatches" role="group" aria-label="{{.T "prefs.bg.colorLabel"}}">
+          <button type="submit" name="color" value="" class="prefs-swatch prefs-swatch-none"
+            aria-pressed="{{if and (not .BackgroundColor) (not .Background)}}true{{else}}false{{end}}"
+            aria-label="{{.T "prefs.bg.colorDefault"}}" title="{{.T "prefs.bg.colorDefault"}}"></button>
+          {{range $i, $c := .BgPalette}}
+          <button type="submit" name="color" value="{{$c}}" class="prefs-swatch" style="--sw:{{$c}}"
+            aria-pressed="{{if and (eq $.BackgroundColor $c) (not $.Background)}}true{{else}}false{{end}}"
+            aria-label="{{index $.BgPaletteNames $i}}" title="{{index $.BgPaletteNames $i}}"></button>
+          {{end}}
+          <input type="color" class="prefs-color" name="custom"
+            {{if and .BackgroundColor (not .Background) (not .BgOnPalette)}}data-active="1"{{end}}
+            value="{{if .BackgroundColor}}{{.BackgroundColor}}{{else}}#e9eff6{{end}}"
+            aria-label="{{.T "prefs.groups.customLabel"}}{{if and .BackgroundColor (not .Background) (not .BgOnPalette)}}{{.T "prefs.groups.customOn"}}{{end}}"
+            title="{{.T "prefs.groups.customLabel"}}">
+          <button type="submit" class="prefs-swatch-apply" name="apply_custom" value="1"
+            title="{{.T "prefs.groups.customSave"}}">{{.T "prefs.groups.customSave"}}</button>
+        </div>
+      </form>
       </div>
     </div>
   </div>
@@ -1070,7 +1089,7 @@
 {{end}}
 
 {{define "prefs-page"}}<!doctype html>
-<html lang="{{.Lang}}"{{with .Dir}} dir="{{.}}"{{end}}{{with .Theme}} data-theme="{{.}}"{{end}}{{with .Background}} data-bg="1" style="background-image:linear-gradient(var(--scrim),var(--scrim)),url({{.}})"{{end}}>
+<html lang="{{.Lang}}"{{with .Dir}} dir="{{.}}"{{end}}{{with .Theme}} data-theme="{{.}}"{{end}}{{if .Background}} data-bg="1" style="background-image:linear-gradient(var(--scrim),var(--scrim)),url({{.Background}})"{{else if .BackgroundColorCSS}} data-bg-tone="{{.BackgroundTone}}" style="--bg:{{.BackgroundColorCSS}};--scrim:color-mix(in srgb,{{.BackgroundColorCSS}} 84%,transparent)"{{end}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

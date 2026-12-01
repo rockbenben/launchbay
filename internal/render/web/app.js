@@ -1134,7 +1134,7 @@
       e.preventDefault();
       const data = new FormData(form, e.submitter || undefined);
       const file = form.querySelector('input[type=file]')?.files?.[0];
-      if (!file && !data.has('remove') && !data.has('hidden')) {
+      if (!file && !data.has('remove') && !data.has('hidden') && !data.has('color') && !data.has('apply_custom')) {
         showPrefsError(T('app.bg.invalid'));
         return;
       }

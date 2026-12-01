@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"fmt"
 	"html/template"
+	"math"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -485,8 +487,14 @@ type profileView struct {
 	//
 	// 背景**不进渲染缓存键**：profile.json 的内容指纹（profFp）已经在键里，而
 	// 背景就住在那个文件里——改它必然改指纹（见 render.go cacheKey 那一维）。
-	Background     string
-	BackgroundFile string
+	Background         string
+	BackgroundFile     string
+	BackgroundColor    string
+	BackgroundColorCSS template.CSS
+	BackgroundTone     string
+	BgPalette          []string
+	BgPaletteNames     []string
+	BgOnPalette        bool
 }
 
 // backgroundFile 算盘上那一份的 URL（空 = 没有：没设 / 形状坏）。
@@ -507,6 +515,50 @@ func paintedBackground(p *model.Profile) string {
 		return ""
 	}
 	return backgroundFile(p)
+}
+
+func savedBackgroundColor(p *model.Profile) string {
+	if p == nil {
+		return ""
+	}
+	return validatedAccent(p.BackgroundColor)
+}
+
+func backgroundTone(hex string) string {
+	h := validatedAccent(hex)
+	if h == "" {
+		return ""
+	}
+	h = h[1:]
+	if len(h) == 3 {
+		h = string([]byte{h[0], h[0], h[1], h[1], h[2], h[2]})
+	}
+	v, err := strconv.ParseUint(h, 16, 32)
+	if err != nil {
+		return ""
+	}
+	lin := func(c uint64) float64 {
+		s := float64(c) / 255.0
+		if s <= 0.03928 {
+			return s / 12.92
+		}
+		return math.Pow((s+0.055)/1.055, 2.4)
+	}
+	lum := 0.2126*lin((v>>16)&0xff) + 0.7152*lin((v>>8)&0xff) + 0.0722*lin(v&0xff)
+	if lum < 0.19 {
+		return "dark"
+	}
+	return "light"
+}
+
+func applyBackgroundView(v *profileView, p *model.Profile) {
+	v.Background = paintedBackground(p)
+	v.BackgroundFile = backgroundFile(p)
+	v.BackgroundColor = savedBackgroundColor(p)
+	if v.Background == "" && v.BackgroundColor != "" {
+		v.BackgroundColorCSS = CSSAccent(v.BackgroundColor)
+		v.BackgroundTone = backgroundTone(v.BackgroundColor)
+	}
 }
 
 // themeAttr 把 theme 枚举里的 "auto" 归一成空串。
@@ -999,11 +1051,11 @@ func (e *executor) profile(p *model.Profile, b *model.Bookmarks, query, add, add
 	v := profileView{LinkMode: mode, LinkRule: rule, Profile: p, Theme: themeAttr(p.Theme), Compact: compactView(p.View), AddrLevel: addrLevelOf(p.AddrLevel), CSS: e.cssT,
 		i18nView: newI18nView(cat), HasAdmin: hasAdmin,
 		Query: strings.TrimSpace(query), Hits: hits, Total: total, Add: add, AddTitle: addTitle,
-		Background: paintedBackground(p), BackgroundFile: backgroundFile(p),
 		Bookmarks: profileData{Title: b.Title, Footer: b.Footer, OpenInNewTab: b.OpenInNewTab},
 		// 分组名上限**原样带上 model 那个数**（不为它抄一份）：面板那两个输入框的
 		// maxlength 与服务端那条表单通路的判据都是它，浮层这一格要跟它们同数。
 		MaxGroupTitleRunes: model.MaxGroupTitleRunes}
+	applyBackgroundView(&v, p)
 	// 这一页的名字：起了就用，没起就按语言给通用默认（见 profileView.PageTitle）。
 	v.PageTitle = strings.TrimSpace(p.PageTitle)
 	if v.PageTitle == "" {
@@ -1190,8 +1242,14 @@ func (e *executor) prefsPage(p *model.Profile, selected model.LinkMode, hasSnaps
 		// 档案页那一侧留着空值（视图结构体是两边共用的，字段却是各有各的用法）。
 		RepoIcon:   repoIcon(e.ix),
 		Bookmarks:  profileData{OpenInNewTab: openNewTab},
-		Background: paintedBackground(p), BackgroundFile: backgroundFile(p),
-		PrefPalette: model.GroupAccentPalette, MaxGroupTitleRunes: model.MaxGroupTitleRunes}
+		PrefPalette: model.GroupAccentPalette, BgPalette: model.BackgroundColorPalette,
+		MaxGroupTitleRunes: model.MaxGroupTitleRunes}
+	applyBackgroundView(&v, p)
+	v.BgOnPalette = model.InBackgroundColorPalette(v.BackgroundColor)
+	v.BgPaletteNames = make([]string, len(model.BackgroundColorKeys))
+	for i, slug := range model.BackgroundColorKeys {
+		v.BgPaletteNames[i] = v.T("prefs.bgColor." + slug)
+	}
 	// 当前停在哪一节。**空值落回第一颗**，不落回"一颗都没按"——后者是空屏。
 	// 传进来的值由 httpapi 那一侧按名单收过（prefsTab），所以这里只兜住空串：
 	// 面板也从档案页的浮层渲染一次，那条路不带 ?tab=。

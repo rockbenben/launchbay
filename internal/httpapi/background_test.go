@@ -270,3 +270,90 @@ func snapshotCountOf(t *testing.T, s *store.Store, id string) int {
 	_, n := snapshotCount(t, s, id)
 	return n
 }
+
+func postBGForm(t *testing.T, h http.Handler, cookie, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest("POST", "/prefs/background", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if cookie != "" {
+		req.Header.Set("Cookie", cookie)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestPrefsBackground_色块与自定义颜色落盘且不删背景图(t *testing.T) {
+	s, h := setup(t)
+	bgProfile(t, s, "dad")
+
+	// 1. 选预设色块
+	if rec := postBGForm(t, h, dadFormCookie, "color=%23f3ede2"); rec.Code != http.StatusSeeOther {
+		t.Fatalf("选预设背景色要 303，得到 %d: %s", rec.Code, rec.Body.String())
+	}
+	p, err := s.LoadProfile("dad")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.BackgroundColor != "#f3ede2" {
+		t.Errorf("预设背景色 = %q，期望 #f3ede2", p.BackgroundColor)
+	}
+
+	// 2. 自定义取色器（大小写归一为小写）
+	if rec := postBGForm(t, h, dadFormCookie, "apply_custom=1&custom=%23ABCDEF"); rec.Code != http.StatusSeeOther {
+		t.Fatalf("应用自定义背景色要 303，得到 %d: %s", rec.Code, rec.Body.String())
+	}
+	p, _ = s.LoadProfile("dad")
+	if p.BackgroundColor != "#abcdef" {
+		t.Errorf("自定义背景色 = %q，期望 #abcdef", p.BackgroundColor)
+	}
+
+	// 3. 非法颜色值 → 422 且不改盘
+	if rec := postBGForm(t, h, dadFormCookie, "color=red"); rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("非法 color 要 422，得到 %d", rec.Code)
+	}
+	if rec := postBGForm(t, h, dadFormCookie, "apply_custom=1&custom=notacolor"); rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("非法 custom 要 422，得到 %d", rec.Code)
+	}
+	p, _ = s.LoadProfile("dad")
+	if p.BackgroundColor != "#abcdef" {
+		t.Errorf("非法请求不应改写盘上颜色：%q", p.BackgroundColor)
+	}
+
+	// 4. 上传背景图后切换纯色：保留图文件但设 BackgroundOff=true；hidden=0 恢复显示图片
+	if rec := uploadBG(t, h, dadFormCookie, "", "file", "a.png", bgPNG(t)); rec.Code != http.StatusSeeOther {
+		t.Fatalf("上传背景图要 303，得到 %d", rec.Code)
+	}
+	pImg, _ := s.LoadProfile("dad")
+	if pImg.Background == "" || pImg.BackgroundOff {
+		t.Fatalf("上传后应启用背景图：bg=%q off=%v", pImg.Background, pImg.BackgroundOff)
+	}
+	if rec := postBGForm(t, h, dadFormCookie, "color=%231b2332"); rec.Code != http.StatusSeeOther {
+		t.Fatalf("有图时选纯色要 303，得到 %d", rec.Code)
+	}
+	pColor, _ := s.LoadProfile("dad")
+	if pColor.BackgroundColor != "#1b2332" || !pColor.BackgroundOff || pColor.Background != pImg.Background {
+		t.Errorf("有图时切纯色应保留图并隐藏：color=%q off=%v bg=%q", pColor.BackgroundColor, pColor.BackgroundOff, pColor.Background)
+	}
+	if _, err := os.Stat(s.BackgroundPath("dad", pImg.Background)); err != nil {
+		t.Errorf("选纯色不应删掉已有背景图文件: %v", err)
+	}
+
+	// 清空纯色（color=""）
+	if rec := postBGForm(t, h, dadFormCookie, "color="); rec.Code != http.StatusSeeOther {
+		t.Fatalf("清空背景色要 303，得到 %d", rec.Code)
+	}
+	pCleared, _ := s.LoadProfile("dad")
+	if pCleared.BackgroundColor != "" || !pCleared.BackgroundOff {
+		t.Errorf("清空纯色后：color=%q off=%v", pCleared.BackgroundColor, pCleared.BackgroundOff)
+	}
+
+	// 恢复背景图
+	if rec := postBGFields(t, h, dadFormCookie, "hidden", "0"); rec.Code != http.StatusSeeOther {
+		t.Fatalf("恢复显示背景图要 303，得到 %d", rec.Code)
+	}
+	pRestored, _ := s.LoadProfile("dad")
+	if pRestored.BackgroundOff {
+		t.Error("hidden=0 后 BackgroundOff 应为 false")
+	}
+}

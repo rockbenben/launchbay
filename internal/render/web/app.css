@@ -99,6 +99,38 @@ html[data-bg="1"] .card:hover,html[data-bg="1"] .feat-card:hover{
   background:color-mix(in srgb,var(--card-hi) 92%,transparent)}
 html[data-bg="1"] .ic-box{background:color-mix(in srgb,var(--surface) 75%,transparent)}
 
+.prefs-bg-colors{width:100%}
+.prefs-bg-swatches{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.prefs-bg-swatches .prefs-swatch::before{box-shadow:inset 0 0 0 1px var(--line-s)}
+.prefs-bg-swatches .prefs-swatch-none{border-color:var(--line-s)}
+.prefs-bg-swatches .prefs-swatch[aria-pressed=true]{border-color:var(--accent);background:var(--accent-tint)}
+.prefs-bg-swatches .prefs-swatch-apply{margin-inline-start:auto;font-size:13px;padding:8px 12px}
+
+html[data-bg-tone=dark]{--bg-ink:#f1f0ec;--bg-ink2:#b8b6ae;--bg-hover:rgba(255,255,255,.12);--bg-line:rgba(255,255,255,.18)}
+html[data-bg-tone=light]{--bg-ink:#1b1a17;--bg-ink2:#57544c;--bg-hover:rgba(27,26,23,.07);--bg-line:rgba(27,26,23,.14)}
+html[data-bg-tone] .bookmark-header h1,
+html[data-bg-tone] .shell>main section>h2,
+html[data-bg-tone] .feat-g,
+html[data-bg-tone] footer{color:var(--bg-ink)}
+html[data-bg-tone] .bookmark-header::after{border-bottom-color:var(--bg-line)}
+html[data-bg-tone] .bookmark-header nav>a,
+html[data-bg-tone] .bookmark-header .theme-quick,
+html[data-bg-tone] .bookmark-header .multi-toggle,
+html[data-bg-tone] .hits,
+html[data-bg-tone] .sec-path,
+html[data-bg-tone] .grp-add,
+html[data-bg-tone] .layoutbtn,
+html[data-bg-tone] .prefs-top a{color:var(--bg-ink2)}
+html[data-bg-tone] .bookmark-header nav>a:hover,
+html[data-bg-tone] .bookmark-header .theme-quick:hover,
+html[data-bg-tone] .bookmark-header .theme-quick:focus-visible,
+html[data-bg-tone] .bookmark-header .multi-toggle:hover,
+html[data-bg-tone] .bookmark-header .multi-toggle:focus-visible,
+html[data-bg-tone] .grp-add:hover,
+html[data-bg-tone] .layoutbtn:hover{color:var(--bg-ink);background:var(--bg-hover);border-color:var(--bg-line)}
+html[data-bg-tone] .prefs-top a:hover{color:var(--bg-ink)}
+html[data-bg-tone] body:not(:has(>.bookmark-header)) section.prefs{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:var(--sh)}
+
 /* 44px Rule #5 */
 .fld{display:block;width:100%;margin-top:4px;padding:8px 10px;
   font:inherit;font-size:14px;color:var(--ink);background:var(--surface);
