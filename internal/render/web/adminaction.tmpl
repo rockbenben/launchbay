@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Title}} · launchbay</title>
-<style>{{.CSS}}</style>
+<style>{{.CSS}}{{if .PreviewBase}}
+.act .choice .revert-preview{display:none;margin:6px 12px;overflow-wrap:anywhere}
+.act .choice:has(input:checked) .revert-preview{display:block}
+{{end}}</style>
 </head>
 <body class="utility-page action-page">
 <header>
@@ -47,6 +50,7 @@
          是当前会话自己，表单里留一个由客户端说了算的 profile 字段，等于把
          "回退哪一份"从服务端判据降成客户端声明。 */}}
     {{with .ID}}<input type="hidden" name="profile" value="{{.}}">{{end}}
+    {{with .PreviewBase}}<input type="hidden" name="preview-base" value="{{.}}">{{end}}
     {{/* 每一格用 $f 拿着：**{{with .Hint}} 会把点换成那句提示本身**，
          于是 with 里面的 {{.Name}} 是在一个字符串上取字段——HTML 模板会当场
          报错（"can't evaluate field Name in type string"）。这句一直没炸，
@@ -75,8 +79,9 @@
       {{with .ChoiceNote}}<p class="hint choice-note">{{.}}</p>{{end}}
       {{range .Choices}}
       <p class="choice"><label for="c-{{.Value}}">
-        <input id="c-{{.Value}}" type="radio" name="{{$.ChoiceName}}" value="{{.Value}}"{{if .Checked}} checked{{end}}>
-        <span>{{.Label}}</span>{{with .Hint}}<small>{{.}}</small>{{end}}</label></p>
+        <input id="c-{{.Value}}" type="radio" name="{{$.ChoiceName}}" value="{{.Value}}"{{if .Checked}} checked{{end}}{{if .Preview}} aria-describedby="preview-{{.Value}}"{{end}}>
+        <span>{{.Label}}</span>{{with .Hint}}<small>{{.}}</small>{{end}}</label>
+        {{if .Preview}}<small class="revert-preview" id="preview-{{.Value}}">{{.Preview}}</small>{{end}}</p>
       {{end}}
     </fieldset>
     {{end}}

@@ -102,9 +102,10 @@ var pinNotices = map[string]string{
 	// 谁发键它不关心，只负责把键翻成人话。三把各自对应一个不同的下一步，
 	// 所以不合并——"没选"要重选，"已经不在了"要重新看列表，
 	// "存不下"要告诉人**书签一个字都没变**（那一支最容易让人以为退了一半）。
-	"badsnap": "notice.badsnap",
-	"gone":    "notice.gone",
-	"nosnap":  "notice.nosnap",
+	"badsnap":     "notice.badsnap",
+	"gone":        "notice.gone",
+	"nosnap":      "notice.nosnap",
+	"revertstale": "notice.revertstale",
 	// 宿主上的数据目录对跑服务的那个用户不可写（群晖/威联通上最常见：
 	// ./data 是 root 所属，容器以 uid 65534 跑，落盘一律 EACCES）。这一族
 	// 与上面几条不是一类东西——它是**运维装机的第一个故障**，而且用户能在

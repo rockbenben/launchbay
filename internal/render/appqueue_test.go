@@ -20,14 +20,14 @@ func Test离线待办_网络错误也进队列且重放对账(t *testing.T) {
 	for _, want := range []string{
 		"e.network = true",
 		"if (e.network) {",
-		"enqueue({ gid: g.gid, ops: g.ops, value });",
+		"if (!enqueue({ gid: g.gid, ops: g.ops, value })) {",
 		"app.netQueued",
 		"app.offline.retry",
 		// 重放对账：同 id 已在且 URL 相同 → 算已到；同组同 URL → 也算已到；
 		// 组已在就跳过建组那一条 op。
-		"if (itemURLs.has(key)) {",
-		"if (knownURLs && knownURLs.has(entry.value.url)) {",
-		"if (groupIds.has(entry.gid) || createdGroups.has(entry.gid)) ops = [];",
+		"if (items?.has(entry.value.id)) {",
+		"if (items && [...items.values()].includes(entry.value.url)) {",
+		"const ops = items ? [] : (entry.ops || []);",
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("app.js 里少了 %q：网络错误的待办/对账逻辑被拆掉了", want)

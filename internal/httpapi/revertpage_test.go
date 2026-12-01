@@ -41,6 +41,16 @@ func revertPost(h http.Handler, form, cookie, bearer string) *httptest.ResponseR
 	return rec
 }
 
+func revertBase(t *testing.T, h http.Handler, path, cookie string) string {
+	t.Helper()
+	res := get(h, path, cookie)
+	m := regexp.MustCompile(`name="preview-base" value="([^"]+)"`).FindStringSubmatch(res.Body.String())
+	if len(m) != 2 {
+		t.Fatalf("缺少回退预览基准: %d", res.Code)
+	}
+	return m[1]
+}
+
 // twoRevisions 让 dad 走到 rev2，于是快照里躺着 rev1——一个"刚才那次改动不对"
 // 的现场，正是这一页要解决的那一种。
 func twoRevisions(t *testing.T, h http.Handler) {
@@ -216,7 +226,7 @@ func TestRevertForm_退回指定版本并产生新rev(t *testing.T) {
 	s, h := setupBatch(t)
 	twoRevisions(t, h)
 
-	rec := revertPost(h, "to-rev=1", revertDadCookie, "")
+	rec := revertPost(h, "to-rev=1&preview-base="+revertBase(t, h, "/revert", revertDadCookie), revertDadCookie, "")
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("该 303, got %d %s", rec.Code, rec.Body)
 	}
@@ -254,7 +264,7 @@ func TestRevertForm_目标不接受申报(t *testing.T) {
 		t.Fatalf("kid 的前置写入失败: %d %s", rec.Code, rec.Body)
 	}
 
-	rec := revertPost(h, "profile=kid&to-rev=1", revertDadCookie, "")
+	rec := revertPost(h, "profile=kid&to-rev=1&preview-base="+revertBase(t, h, "/revert", revertDadCookie), revertDadCookie, "")
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("该 303, got %d %s", rec.Code, rec.Body)
 	}
@@ -327,7 +337,7 @@ func TestRevertPage_坏档也能进来退(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), `name="to-rev"`) {
 		t.Error("坏档时连可回退的版本都不列——这一页正是这种时候的出路")
 	}
-	if rec := revertPost(h, "to-rev=1", revertDadCookie, ""); rec.Code != http.StatusSeeOther {
+	if rec := revertPost(h, "to-rev=1&preview-base="+revertBase(t, h, "/revert", revertDadCookie), revertDadCookie, ""); rec.Code != http.StatusSeeOther {
 		t.Fatalf("坏档该退得回去: %d %s", rec.Code, rec.Body)
 	}
 	if b, err := s.LoadBookmarks("dad"); err != nil || b.Groups[0].Items[0].Name != "群晖" {
@@ -469,5 +479,43 @@ func TestRevertPage_每行说出它与上面那一版的差(t *testing.T) {
 	// 增量不许盖掉版本号与条目数：它是**加**在后面的判据，不是替换。
 	if !strings.Contains(body, "条书签") {
 		t.Error("行里没有了条目数——增量是补充，不是替代")
+	}
+}
+
+func TestRevertPreviewRequiresConfirmationAfterChange(t *testing.T) {
+	s, h := setupBatch(t)
+	twoRevisions(t, h)
+	selected := "/revert?to-rev=1"
+	base := revertBase(t, h, selected, revertDadCookie)
+	body := `{"profile":"dad","by":"web","expectedRev":2,"ops":[{"op":"add","path":"groups/nas/items","value":{"id":"new-bookmark","name":"后来加入","url":"https://example.com/new"}}]}`
+	if rec := post(h, "/api/v1/batch", body, "", dadTok); rec.Code != 200 {
+		t.Fatalf("并发写入失败: %d %s", rec.Code, rec.Body)
+	}
+	for _, supplied := range []string{"", base} {
+		rec := revertPost(h, "to-rev=1&preview-base="+supplied, revertDadCookie, "")
+		refresh := "/revert?err=revertstale&to-rev=1"
+		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != refresh {
+			t.Fatalf("旧基准应要求重新确认: %d %s", rec.Code, rec.Header().Get("Location"))
+		}
+		doc, err := s.LoadBookmarks("dad")
+		if err != nil || doc.Rev != 3 {
+			t.Fatalf("旧预览不应写盘: %+v %v", doc, err)
+		}
+		page := get(h, refresh, revertDadCookie).Body.String()
+		if !strings.Contains(page, `value="1" checked`) || !strings.Contains(page, "后来加入") ||
+			!strings.Contains(page, noticeOf(i18n.Default, "revertstale")) {
+			t.Fatal("新预览应保留选择、显示移除项和重新确认提示")
+		}
+	}
+	fresh := revertBase(t, h, selected, revertDadCookie)
+	if fresh == base {
+		t.Fatal("并发修改后预览基准没变")
+	}
+	if rec := revertPost(h, "to-rev=1&preview-base="+fresh, revertDadCookie, ""); rec.Header().Get("Location") != "/" {
+		t.Fatalf("重新确认未成功: %d %s", rec.Code, rec.Header().Get("Location"))
+	}
+	doc, err := s.LoadBookmarks("dad")
+	if err != nil || doc.Rev != 4 || len(doc.Groups[0].Items) != 1 || doc.Groups[0].Items[0].Name != "群晖" {
+		t.Fatalf("书签未恢复: %+v %v", doc, err)
 	}
 }

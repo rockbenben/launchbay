@@ -1,12 +1,16 @@
 package httpapi
 
 import (
+	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/rockbenben/launchbay/internal/apierr"
 	"net/http"
 	"os"
+	"reflect"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -98,6 +102,7 @@ type snapshotChoice struct {
 	// 所以只在**变了**的那些行上列组名。
 	SameGroups bool
 	Total      int
+	Preview    string
 }
 
 // maxChoiceGroupNames 是页面上印几个分组名。三个够认出"自建服务、常用、影音"
@@ -112,7 +117,7 @@ const maxChoiceGroupNames = 3
 //
 // 代价是这一页要把快照读一遍（最多 50 份）。这是"出事了才打开"的一页，
 // 而一个只显示版本号的列表解决不了任何问题。
-func (s *Server) snapshotChoices(id string) (choices []snapshotChoice, unreadable int, err error) {
+func (s *Server) snapshotChoices(id string, cur *model.Bookmarks, tr tr) (choices []snapshotChoice, unreadable int, err error) {
 	revs, err := s.deps.Store.ListSnapshots(id)
 	if err != nil {
 		return nil, 0, err
@@ -136,7 +141,7 @@ func (s *Server) snapshotChoices(id string) (choices []snapshotChoice, unreadabl
 			unreadable++
 			continue
 		}
-		c := snapshotChoice{Rev: rev, Items: bookimport.CountItems(b), Total: len(b.Groups)}
+		c := snapshotChoice{Rev: rev, Items: bookimport.CountItems(b), Total: len(b.Groups), Preview: revertPreview(tr, cur, b)}
 		// 与**上面那一行**（也就是更新的那一版）比一次数量。
 		if len(choices) > 0 {
 			prev := choices[len(choices)-1]
@@ -235,20 +240,106 @@ func clipRunes(s string, n int) string {
 	return string(r[:n]) + "…"
 }
 
-// currentLine 是"现在这一版"那一行。它与下面每个候选并排摆着，这一页才回答得了
-// 人真正在问的那句问题——"我想退回到哪一版"，而这个判断离不开"我现在是什么样"。
-//
-// 读不出来时照实说读不出来：那正是坏档，而这正是 revert 的出路，不该被这一页
-// 挡在门外。
-func (s *Server) currentLine(t tr, id string) (string, error) {
-	cur, err := s.deps.Store.Current(id)
-	if err != nil {
-		if !isUnreadable(err) {
-			return "", err
-		}
-		return t.t("revert.now.unreadable"), nil
+// The preview and its baseline come from the same read. The fingerprint also
+// catches edits made directly on disk without a revision bump.
+func (s *Server) revertPreviewBase(id string) (*model.Bookmarks, string, error) {
+	if _, err := os.Stat(s.deps.Store.BookmarksPath(id)); errors.Is(err, os.ErrNotExist) {
+		return nil, "missing", nil
 	}
-	return t.t("revert.now.ok", cur.Rev, bookimport.CountItems(cur.B)), nil
+	b, err := s.deps.Store.LoadBookmarks(id)
+	if err != nil && isUnreadable(err) {
+		return nil, "unreadable", nil
+	}
+	if err != nil {
+		return nil, "", err
+	}
+	raw, err := json.Marshal(b)
+	if err != nil {
+		return nil, "", err
+	}
+	return b, fmt.Sprintf("%x", sha256.Sum256(raw)), nil
+}
+
+func revertPreview(tr tr, cur, target *model.Bookmarks) string {
+	if cur == nil {
+		return tr.t("revert.preview.unreadable", bookimport.CountItems(target))
+	}
+	type itemRef struct {
+		group string
+		item  model.Item
+	}
+	index := func(b *model.Bookmarks) (map[[2]string]model.Item, map[string][]itemRef) {
+		items := make(map[[2]string]model.Item)
+		byID := make(map[string][]itemRef)
+		for _, g := range b.Groups {
+			for _, it := range g.Items {
+				items[[2]string{g.ID, it.ID}] = it
+				byID[it.ID] = append(byID[it.ID], itemRef{g.ID, it})
+			}
+		}
+		return items, byID
+	}
+	before, beforeIDs := index(cur)
+	after, afterIDs := index(target)
+	isMove := func(id string) bool {
+		a, b := beforeIDs[id], afterIDs[id]
+		return len(a) == 1 && len(b) == 1 && a[0].group != b[0].group && a[0].item.URL == b[0].item.URL
+	}
+	var restored, removed, changed int
+	var names []string
+	for _, g := range cur.Groups {
+		for _, it := range g.Items {
+			next, ok := after[[2]string{g.ID, it.ID}]
+			switch {
+			case ok && !reflect.DeepEqual(it, next), isMove(it.ID):
+				changed++
+			case !ok:
+				removed++
+				if len(names) < 3 {
+					names = append(names, clipRunes(it.Name, 40))
+				}
+			}
+		}
+	}
+	for key := range after {
+		if _, ok := before[key]; !ok && !isMove(key[1]) {
+			restored++
+		}
+	}
+	// Compare group metadata and the relative order of shared items. Compare
+	// document settings separately so a settings-only revert is visible.
+	groupShape := func(b *model.Bookmarks, other map[[2]string]model.Item) []model.Group {
+		groups := make([]model.Group, 0, len(b.Groups))
+		for _, g := range b.Groups {
+			shape := g
+			shape.Items = nil
+			for _, it := range g.Items {
+				if _, ok := other[[2]string{g.ID, it.ID}]; ok {
+					shape.Items = append(shape.Items, model.Item{ID: it.ID})
+				}
+			}
+			groups = append(groups, shape)
+		}
+		return groups
+	}
+	layoutChanged := !reflect.DeepEqual(groupShape(cur, after), groupShape(target, before))
+	a, b := *cur, *target
+	a.Rev, a.Groups, b.Rev, b.Groups = 0, nil, 0, nil
+	settingsChanged := !reflect.DeepEqual(a, b)
+	if restored+removed+changed == 0 && !layoutChanged && !settingsChanged {
+		return tr.t("revert.preview.same")
+	}
+	parts := []string{tr.t("revert.preview.counts", restored, removed, changed)}
+	if len(names) > 0 {
+		parts = append(parts, tr.t("revert.preview.removed", strings.Join(names, tr.t("revert.sep"))))
+		if removed > len(names) {
+			parts = append(parts, tr.t("revert.preview.more", removed-len(names)))
+		}
+	}
+	if layoutChanged || settingsChanged {
+		parts = append(parts, tr.t("revert.preview.settings"))
+	}
+	return strings.Join(parts, " ")
 }
 
 // handleRevertPage 是第一步：把可选的版本列出来，让人**认出**要退哪一版。
@@ -274,12 +365,17 @@ func (s *Server) handleRevertPage(w http.ResponseWriter, r *http.Request) {
 		name = p.Title
 	}
 
-	now, err := s.currentLine(s.trFor(r, id), id)
+	tr := s.trFor(r, id)
+	cur, base, err := s.revertPreviewBase(id)
 	if err != nil {
 		writeInternalError(w, err)
 		return
 	}
-	choices, unreadable, err := s.snapshotChoices(id)
+	now := tr.t("revert.now.unreadable")
+	if cur != nil {
+		now = tr.t("revert.now.ok", cur.Rev, bookimport.CountItems(cur))
+	}
+	choices, unreadable, err := s.snapshotChoices(id, cur, tr)
 	if err != nil {
 		writeInternalError(w, err)
 		return
@@ -288,20 +384,20 @@ func (s *Server) handleRevertPage(w http.ResponseWriter, r *http.Request) {
 	// Explain 是**纯文本**，一个字都不能是 markdown：`{{.Explain}}` 走 html/template
 	// 的转义，`**这样**` 在页面上就是两个星号（这一版的初稿真这么写过，实拍才发现）。
 	// 强调靠句子结构，不靠符号——与导入报告那条证人同一纪律。
-	explain := now + "\n\n" + s.trFor(r, id).t("revert.explain.main")
+	explain := now + "\n\n" + tr.t("revert.explain.main")
 	if unreadable > 0 {
-		explain += "\n\n" + s.trFor(r, id).t("revert.explain.unreadable", unreadable)
+		explain += "\n\n" + tr.t("revert.explain.unreadable", unreadable)
 	}
 	if len(choices) == 0 {
-		explain += "\n\n" + s.trFor(r, id).t("revert.explain.noversions")
+		explain += "\n\n" + tr.t("revert.explain.noversions")
 	}
 
 	// 这一页是**本人**在用（回退只对自己那一份开放），所以它说**这一份**的语言
 	// （2026-10-20）：LangProfile 告诉渲染器用谁的语言说 chrome，这里这些句子
 	// 用同一份翻译器翻——两半必须是同一种语言。
-	tr := s.trFor(r, id)
 	view := render.AdminAction{
-		Title: tr.t("revert.title"), Heading: tr.t("revert.heading", name),
+		PreviewBase: base,
+		Title:       tr.t("revert.title"), Heading: tr.t("revert.heading", name),
 		Explain: explain,
 		Notice:  s.noticeLang(tr.cat.Lang(), r.URL.Query().Get("err")),
 		Action:  "/revert",
@@ -322,7 +418,16 @@ func (s *Server) handleRevertPage(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 		}
-		for i, c := range choices {
+		selected := choices[0].Rev
+		if want, ok := parseRevertRev(r.URL.Query().Get("to-rev")); ok {
+			for _, c := range choices {
+				if c.Rev == want {
+					selected = want
+					break
+				}
+			}
+		}
+		for _, c := range choices {
 			view.Choices = append(view.Choices, render.AdminChoice{
 				Value: fmt.Sprintf("%d", c.Rev), Label: s.choiceLabel(tr, c),
 				// 预选**最新一份快照**（列表降序，所以是 i==0）。
@@ -334,7 +439,7 @@ func (s *Server) handleRevertPage(w http.ResponseWriter, r *http.Request) {
 				//
 				// （反过来选次新那一格才是错的：那是两次改动之前，人要么不记得它，
 				// 要么它已经被下一次改动改过意思了。）
-				Checked: i == 0,
+				Checked: c.Rev == selected, Preview: c.Preview,
 			})
 		}
 	} else {
@@ -374,7 +479,13 @@ func (s *Server) handleRevertForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// actor 就是这一份自己：这一页不接受申报，所以历史里的 actor 只能是它。
-	out, err := s.revertLocked(id, id, rev, "web")
+	if len(r.Form["preview-base"]) > 1 {
+		writeFieldErrors(w, http.StatusUnprocessableEntity,
+			[]fieldError{{Kind: apierr.FieldDuplicate, Field: "preview-base", Reason: "同一个字段只能出现一次"}})
+		return
+	}
+	base := r.PostForm.Get("preview-base")
+	out, err := s.revertLocked(id, id, rev, "web", &base)
 	if err != nil {
 		// **绝不说成功**：这一支里书签有可能已经写下去了（历史追加失败之类），
 		// 说失败会让人再点一次，而 revert 再点一次就是又一个新版本。
@@ -383,6 +494,10 @@ func (s *Server) handleRevertForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch {
+	case out.PreviewStale:
+		http.Redirect(w, r, "/revert?err=revertstale&to-rev="+strconv.FormatInt(rev, 10), http.StatusSeeOther)
+	case out.UnreadableTarget:
+		redirectRevertErr(w, "gone")
 	case out.NotFound:
 		// 页面上给过的那个号，到这一刻已经不在了（被别人退掉，或被裁剪掉了）。
 		redirectRevertErr(w, "gone")

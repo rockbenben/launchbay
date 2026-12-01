@@ -59,6 +59,7 @@
     'credential-scope': 'app.opsWrongProfile',
     'profile-not-found': 'app.opsNoProfile',
     'profile-broken': 'app.opsBroken',
+    'profile-disabled': 'notice.disabled',
     'snapshot-failed': 'app.opsNoSnap',
   };
   const STATUS_KEY = { 401: 'app.opsGone', 403: 'app.opsWrongProfile', 409: 'app.opsConflict', 422: 'app.opsRejected', 507: 'app.opsNoSnap' };
@@ -316,8 +317,10 @@
   }
 
   let sheetOpener;
+  let editingPending;
   function openSheet(reset = false, gid) {
     sheetGen++;
+    editingPending = null;
     if (sheet.hidden) sheetOpener = document.activeElement;
     sheet.hidden = false;
     if (reset) resetSheetForm(gid);
@@ -333,6 +336,7 @@
   // 而服务端可能已经写了；等这一发结束再关，代价最多是那一小段等待。
   function closeSheet() {
     if (submitting) return;
+    editingPending = null;
     sheet.hidden = true;
     syncTrap();
     const mustReload = savedKeepOpen;
@@ -2087,8 +2091,12 @@
     const ops = [{ op: 'add', path: 'groups/' + gid + '/items', value }];
     // 离线时进待办队列而不是报错：与添加浮层那一条同一个去处（§8.7）。
     if (!navigator.onLine) {
-      enqueue({ gid, ops: [], value });
-      paintQueue();
+      if (!enqueue({ gid, ops: [], value })) {
+        openSheet(true, gid);
+        fillPendingForm(value);
+        say(T('app.offline.storage'), 'bad');
+        return;
+      }
       showBanner(T('app.offline.queued'));
       return;
     }
@@ -2213,7 +2221,7 @@
       // 而这里从前把整个对象跟 `o.value`（字符串）比 —— 恒不相等，于是**建议分组
       // 一次都没被选上**，浮层里那格永远停在默认的第一组。
       // 判据与服务端那份一致：对象里的 `id` 才是分组 id。
-      if (r.suggestedGroup && fGroup.value !== NEW_GROUP) {
+      if (!editingPending && r.suggestedGroup && fGroup.value !== NEW_GROUP) {
         const want = r.suggestedGroup.id;
         for (const o of fGroup.options) {
           if (o.value === want) { fGroup.value = want; break; }
@@ -2345,7 +2353,7 @@
   async function findSavedBookmark(url) {
     const matches = (item) => item.url === url || item.urls?.wan === url;
     // 搜索结果页与「保存并继续」之后，卡片都可能比实际书签少。
-    if (savedKeepOpen || new URLSearchParams(location.search).has('q')) {
+    if (editingPending || savedKeepOpen || new URLSearchParams(location.search).has('q')) {
       if (savedGroupsRead?.gen !== sheetGen || savedGroupsRead.rev !== rev) {
         const request = fetch('/api/v1/data?profile=' + encodeURIComponent(profile), {
           credentials: 'same-origin', headers: { Accept: 'application/json' },
@@ -2419,6 +2427,15 @@
     const match = await findSavedBookmark(url);
     if (gen !== sheetGen || sheet.hidden || url !== fUrl.value.trim()) return;
     if (match) {
+      if (editingPending) {
+        const key = editingPending;
+        const pending = readQueue().find((entry) => queueKey(entry) === key);
+        if (pending && match.gid === fGroup.value && match.item.url === url && pending.value.url === url &&
+            writeQueue(readQueue().filter((entry) => queueKey(entry) !== key))) {
+          editingPending = null;
+          paintQueue();
+        }
+      }
       // 这一次预填已经用掉了（地址就在这一份里），别让它留在地址栏里等刷新重开。
       clearAddQuery();
       showSavedBookmark(match);
@@ -2482,7 +2499,11 @@
     // 离线时**不报错也不假装成功**：进待办队列，等网络回来补上（§8.7）。
     // 这一支的差别是"什么时候写进去"，不是"写不写"——静默吞掉才是错的。
     if (!navigator.onLine) {
-      enqueue({ gid: g.gid, ops: g.ops, value });
+      if (editingPending) { say(T('app.netErr'), 'bad'); return; }
+      if (!enqueue({ gid: g.gid, ops: g.ops, value })) {
+        say(T('app.offline.storage'), 'bad');
+        return;
+      }
       clearAddQuery();
       say(T('app.offline.queued'), 'warn');
       // **关掉浮层要 syncTrap()**（2026-10-20）：这一支从前只写
@@ -2511,6 +2532,14 @@
         ops: [...g.ops, { op: 'add', path: 'groups/' + g.gid + '/items', value }],
       });
       rev = r.rev; // 同一页再存第二条要拿新的 rev，否则下一条必然 409
+      if (editingPending) {
+        const key = editingPending;
+        editingPending = null;
+        if (!writeQueue(readQueue().filter((entry) => queueKey(entry) !== key))) {
+          showBanner(T('app.offline.cleanup'), 'warn');
+        }
+        paintQueue();
+      }
       clearAddQuery();
       say(T('app.saved'), 'ok');
       // 刚建出来的那一组**就地进下拉并选中**：连着往同一个新分组里加第二条时，
@@ -2545,7 +2574,17 @@
       // 而响应丢了。统一记进待办，重放时按盘上现状对账——条目已在且地址相同
       // 就跳过，所以"存了但没收到 200"不会写成第二条，也不会丢掉这次输入。
       if (e.network) {
-        enqueue({ gid: g.gid, ops: g.ops, value });
+        if (editingPending) {
+          const pending = readQueue().map((entry) => queueKey(entry) === editingPending
+            ? { ...entry, key: editingPending, gid: g.gid, ops: g.ops, value, issue: undefined, edit: false }
+            : entry);
+          say(T(writeQueue(pending) ? 'app.netErr' : 'app.offline.storage'), 'bad');
+          return;
+        }
+        if (!enqueue({ gid: g.gid, ops: g.ops, value })) {
+          say(T('app.offline.storage'), 'bad');
+          return;
+        }
         clearAddQuery();
         for (const f of [fUrl, fWan, fTitle, fDesc]) f.value = '';
         iconTouched = false;
@@ -2582,26 +2621,82 @@
   }
 
   // ── ⑥ 离线待办队列（§8.7）─────────────────────────────────────────────────
-  // 三条纪律都在代码里：
-  //   - **不自动合并**：撞了 409 就把那条**丢掉并逐条说清**，让人重加一次比猜着
-  //     合并便宜；
-  //   - **不无限重试**：恢复在线只重放一遍，失败就不再自动来第二次；
-  //   - **写失败一律显式报错**，不静默吞。
+  // 409 暂停这轮补写，原输入留给重新补写或继续编辑。
   const QKEY = 'lb-queue-' + profile;
   const connection = el('div', { id: 'lb-connection' });
   header.after(connection);
   const readQueue = () => {
-    try { return JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch { return []; }
+    try {
+      const entries = JSON.parse(localStorage.getItem(QKEY) || '[]');
+      return Array.isArray(entries) ? entries : [];
+    } catch { return []; }
   };
-  const writeQueue = (q) => {
-    try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch { /* 存不下就算了，别静默 */ }
+  const writeQueue = (entries) => {
+    try {
+      localStorage.setItem(QKEY, JSON.stringify(entries));
+      return true;
+    } catch { return false; }
   };
+  const queueKey = (entry) => entry.key || JSON.stringify([entry.at, entry.gid, entry.value.id, entry.value.url]);
 
   function enqueue(entry) {
-    const q = readQueue();
-    q.push({ at: Date.now(), ...entry });
-    writeQueue(q);
+    const key = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+    if (!writeQueue([...readQueue(), { at: Date.now(), key, ...entry }])) return false;
     paintQueue();
+    return true;
+  }
+
+  function fillPendingForm(value) {
+    fUrl.value = value.url;
+    fTitle.value = value.name;
+    fDesc.value = value.desc || '';
+    fWan.value = value.urls?.wan || '';
+    addWAN.open = !!fWan.value;
+    iconTouched = true;
+    fillIconChoices(fIcon, [], value.icon || '');
+    addSiteIcon.syncDownload();
+    refreshAddPreview();
+  }
+
+  async function readQueueTarget() {
+    let res;
+    try {
+      res = await fetch('/api/v1/data?profile=' + encodeURIComponent(profile),
+        { credentials: 'same-origin', cache: 'no-store' });
+    } catch {
+      throw new Error(T('app.netErr'));
+    }
+    const cur = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(T(msgKeyFor(cur, res.status), res.status));
+    if (!Number.isInteger(cur?.rev) || !Array.isArray(cur.data?.groups)) throw new Error(T('app.netErr'));
+    return cur;
+  }
+
+  async function editPending(entry) {
+    if (replaying || !sheet.hidden) return;
+    let cur;
+    let warning;
+    try { cur = await readQueueTarget(); }
+    catch (e) { warning = e.message; }
+    if (replaying || !sheet.hidden || !readQueue().some((e) => queueKey(e) === queueKey(entry))) return;
+    if (cur) {
+      rev = cur.rev;
+      const create = [...fGroup.options].find((o) => o.value === NEW_GROUP);
+      fGroup.replaceChildren(...cur.data.groups.map((g) =>
+        el('option', { value: g.id, text: groupLabel(g.id, g.title) })), create);
+    }
+    openSheet(true, entry.gid);
+    editingPending = queueKey(entry);
+    if (![...fGroup.options].some((o) => o.value === entry.gid)) {
+      const group = entry.ops?.[0]?.value;
+      fGroup.value = NEW_GROUP;
+      fNewGroup.value = group?.title || '';
+      pickShape(group?.layout || 'tiles');
+      syncGroupFields();
+    }
+    fillPendingForm(entry.value);
+    if (warning || entry.issue) say(warning || T(entry.issue), 'warn');
+    fGroup.focus();
   }
 
   // 「待办 N 条」从前是一枚 `<span>`：点不开、看不到是哪几条、也删不掉。
@@ -2633,14 +2728,18 @@
     if (old) { closeQueue(); return; }
     const q = readQueue();
     if (!q.length) return;
-    const list = el('ul', { class: 'qlist', id: 'lb-qlist' }, q.map((entry, i) => el('li', {}, [
+    const list = el('ul', { class: 'qlist', id: 'lb-qlist' }, q.map((entry) => el('li', {}, [
       el('b', { text: entry.value.name }),
       el('code', { text: entry.value.url }),
+      ...(entry.issue ? [el('span', { text: T(entry.issue) })] : []),
+      ...(entry.edit ? [el('button', { type: 'button', class: 'fld', text: T('app.offline.edit'),
+        on: { click: () => editPending(entry) } })] : []),
       el('button', { type: 'button', class: 'fld', text: T('app.offline.drop'), on: { click: () => {
-        const left = readQueue();
-        left.splice(i, 1);
-        writeQueue(left);
-        // 清单不是响应式的：必须把旧壳摘掉重画，否则删掉的那一条还留在屏上。
+        if (replaying) return;
+        if (!writeQueue(readQueue().filter((e) => queueKey(e) !== queueKey(entry)))) {
+          showBanner(T('app.offline.storage'), 'bad');
+          return;
+        }
         closeQueue();
         paintQueue();
         if (readQueue().length) showQueue();
@@ -2652,7 +2751,7 @@
     const retry = navigator.onLine
       ? el('button', { type: 'button', class: 'fld', text: T('app.offline.retry'), on: { click: () => { closeQueue(); replay(); } } })
       : null;
-    connection.append(el('div', { class: 'notice', id: 'lb-queue', role: 'status' }, [
+    connection.append(el('div', { class: 'notice', id: 'lb-queue' }, [
       ...(retry ? [retry] : []),
       el('p', { text: T('app.offline.list') }), list,
     ]));
@@ -2670,95 +2769,89 @@
   }
 
   let replaying = false;
-  async function replay() {
-    if (replaying) return;
+  async function replay(automatic = false) {
+    if (replaying || !sheet.hidden) return;
     const q = readQueue();
-    if (!q.length) { paintQueue(); closeQueue(); return; }
+    if (!q.length) { paintQueue(); return; }
     replaying = true;
+    const results = new Map();
     let done = 0;
-    const dropped = [];
-    // **重放前先取最新 rev**（§8.7）：拿队列存下来的那个 rev 一定会撞 409，
-    // 而那个 409 说的不是"数据变了"而是"你自己过期了"。同时留下盘上现状，
-    // 给下面的**对账**用（2026-10-24）：请求可能已经写进去了，只是响应没回来。
-    let doc = null;
+    let warning = '';
     try {
-      const cur = await (await fetch('/api/v1/data?profile=' + encodeURIComponent(profile),
-        { credentials: 'same-origin' })).json();
+      const cur = await readQueueTarget();
       rev = cur.rev;
-      doc = cur.data;
-    } catch { /* 取不到就按队列里的 rev 试，撞了会逐条丢弃 */ }
-
-    const itemURLs = new Map();
-    const groupURLs = new Map();
-    for (const g of (doc && doc.groups) || []) {
-      const urls = new Set();
-      for (const it of g.items || []) {
-        itemURLs.set(g.id + '/' + it.id, it.url);
-        urls.add(it.url);
+      const groups = new Map(cur.data.groups.map((g) => [g.id, new Map(g.items.map((it) => [it.id, it.url]))]));
+      for (const entry of q) {
+        const key = queueKey(entry);
+        const items = groups.get(entry.gid);
+        if (items && [...items.values()].includes(entry.value.url)) {
+          results.set(key, null);
+          done++;
+          continue;
+        }
+        if (items?.has(entry.value.id)) {
+          results.set(key, { ...entry, issue: 'app.offline.occupied', edit: true });
+          continue;
+        }
+        const ops = items ? [] : (entry.ops || []);
+        if (!items && !ops.length) {
+          results.set(key, { ...entry, issue: 'app.opsStale', edit: true });
+          continue;
+        }
+        if (entry.edit && (automatic || entry.issue !== 'app.offline.conflict')) continue;
+        try {
+          const r = await api('/api/v1/batch', {
+            profile, expectedRev: rev, by: 'web',
+            ops: [...ops, { op: 'add', path: 'groups/' + entry.gid + '/items', value: entry.value }],
+          });
+          if (!Number.isInteger(r.rev)) { warning = T('app.netErr'); break; }
+          rev = r.rev;
+          if (!items) groups.set(entry.gid, new Map());
+          groups.get(entry.gid).set(entry.value.id, entry.value.url);
+          results.set(key, null);
+          done++;
+        } catch (e) {
+          if (e.status === 409) {
+            results.set(key, { ...entry, issue: 'app.offline.conflict', edit: true });
+            warning = T('app.offline.conflict');
+            break;
+          }
+          if (e.status === 422) {
+            results.set(key, { ...entry, issue: msgKeyFor({ kind: e.kind }, 422), edit: true });
+            continue;
+          }
+          warning = e.message;
+          break;
+        }
       }
-      groupURLs.set(g.id, urls);
+    } catch (e) {
+      warning = e.message;
+    } finally {
+      replaying = false;
     }
-    const groupIds = new Set(((doc && doc.groups) || []).map((g) => g.id));
-    const createdGroups = new Set();
-
-    const left = [];
-    for (const entry of q) {
-      const key = entry.gid + '/' + entry.value.id;
-      // 已经在盘上、而且是同一个地址：这一次的写入已经成功，只是响应丢了。
-      if (itemURLs.has(key)) {
-        if (itemURLs.get(key) === entry.value.url) { done++; continue; }
-        // 同一个 id 却指向别的地址：不是"已存"，别静默吞；留着让人自己删/改。
-        left.push(entry);
-        continue;
-      }
-      // 同一个地址已经在这一组里（可能是 AI/CLI 用别的 id 存的）：也算到了。
-      const knownURLs = groupURLs.get(entry.gid);
-      if (knownURLs && knownURLs.has(entry.value.url)) {
-        itemURLs.set(key, entry.value.url);
-        done++;
-        continue;
-      }
-      // 分组已经在盘上（或本次重放的前一条刚建出来）：只补条目，不再建组。
-      let ops = entry.ops || [];
-      if (groupIds.has(entry.gid) || createdGroups.has(entry.gid)) ops = [];
-      ops = [...ops, { op: 'add', path: 'groups/' + entry.gid + '/items', value: entry.value }];
-      try {
-        const r = await api('/api/v1/batch', {
-          profile, expectedRev: rev, by: 'web', ops,
-        });
-        rev = r.rev;
-        itemURLs.set(key, entry.value.url);
-        const urls = groupURLs.get(entry.gid) || new Set();
-        urls.add(entry.value.url);
-        groupURLs.set(entry.gid, urls);
-        if (entry.ops && entry.ops.length) createdGroups.add(entry.gid);
-        done++;
-      } catch (e) {
-        // **409 的那条丢掉并点名**：补一次之后还有 409 说明别人真的改过了，
-        // 再自动重试下去只是把同一件事重复三遍。让人自己看着办。
-        if (e.status === 409) dropped.push(entry.value.name + '（' + entry.value.url + '）');
-        else left.push(entry);
-      }
-    }
-    writeQueue(left);
-    paintQueue();
+    // 用最新的本地队列合并结果，保留补写期间新加入的条目。
+    const left = readQueue().map((entry) => {
+      const key = queueKey(entry);
+      return results.has(key) ? results.get(key) : entry;
+    }).filter(Boolean);
+    if (results.size && !writeQueue(left)) warning = T('app.offline.storage');
     closeQueue();
-    replaying = false;
-
-    if (done || dropped.length) {
-      const parts = [];
-      if (done) parts.push(T('app.offline.done', done));
-      if (dropped.length) parts.push(T('app.offline.dropped', dropped.length, dropped.join(T('app.sep'))));
-      showBanner(parts.join('；'));
-    }
-    if (left.length) {
-      showBanner(T('app.offline.left', left.length, left.map((e) => e.value.url).join(T('app.sep'))));
-    }
-    if (done) reloadKeepingPlace();
+    paintQueue();
+    const summary = [done && T('app.offline.done', done),
+      warning, readQueue().length && T('app.offline.chip', readQueue().length)].filter(Boolean).join(' · ');
+    if (done) {
+      if (sheet.hidden) {
+        try { sessionStorage.setItem(QKEY + '-result', summary); } catch { /* 重载后仍可看待办 */ }
+        reloadKeepingPlace();
+      } else {
+        savedKeepOpen = true;
+        showBanner(summary);
+      }
+    } else if (summary) showBanner(summary, warning ? 'warn' : 'info');
   }
 
   paintQueue();
-  addEventListener('online', () => { paintOnline(); replay(); });
+  addEventListener('online', () => { paintOnline(); replay(true); });
   addEventListener('offline', paintOnline);
 
   // ── api：同一份错误形状，不让每个调用点各写一遍 ──────────────────────────
@@ -4394,6 +4487,14 @@
     // 存不下就不说，独立页那条蓝色提示仍在；但别静默吞掉真正的脚本错误。
     console.warn('lb: restore banner failed', e);
   }
+  try {
+    const summary = sessionStorage.getItem(QKEY + '-result');
+    if (summary) {
+      sessionStorage.removeItem(QKEY + '-result');
+      showBanner(summary);
+    }
+  } catch { /* 待办清单仍然可用 */ }
+
   // bookmarklet 只预填。查重要等卡片和分组的读取逻辑完成初始化。
   if (body.dataset.add) {
     openSheet(true);

@@ -91,7 +91,7 @@
         }
       }
     },
-    "/app.d820c8071141.js": {
+    "/app.aed9c832407a.js": {
       "get": {
         "summary": "⑤ 的应用脚本（内容指纹命名，immutable）",
         "x-credential": "none",
@@ -919,10 +919,10 @@
             "sessionCookie": []
           }
         ],
-        "description": "**不是第二条 API 面**：落点与 `POST /api/v1/revert` 是同一个 `revertLocked`（快照→写盘→审计，判据只有一份），差别只在怎么读入、怎么答出。体是 `application/x-www-form-urlencoded` 的 `{to-rev}`，字段就是页面上那一族的表单字段名。\n\n`to-rev` 非整数、为空或为负 → 303 回 `/revert?err=badsnap`；那一版的快照已经不在（被别人退掉，或被 50 份的裁剪清掉）→ 303 `/revert?err=gone`；当前这一版存不下来所以**本次恢复已取消、书签一个字都没变** → 303 `/revert?err=nosnap`。历史里 `by` 记 `web`。\n\n成功 303 回 `/`（GET `/` 在有会话时渲染的就是档案页）。带令牌、无会话、非法会话一律 303 回 `/` 且不写盘。",
+        "description": "**不是第二条 API 面**：落点与 `POST /api/v1/revert` 是同一个 `revertLocked`（快照→写盘→审计，判据只有一份），差别只在怎么读入、怎么答出。体是 `application/x-www-form-urlencoded` 的 `{to-rev, preview-base}`，字段由页面表单提供。预览基准缺失或已过期时返回 `/revert?err=revertstale&to-rev=<版本>`，需重新确认。\n\n`to-rev` 非整数、为空或为负 → 303 回 `/revert?err=badsnap`；那一版的快照已经不在（被别人退掉，或被 50 份的裁剪清掉）→ 303 `/revert?err=gone`；当前这一版存不下来所以**本次恢复已取消、书签一个字都没变** → 303 `/revert?err=nosnap`。历史里 `by` 记 `web`。\n\n成功 303 回 `/`（GET `/` 在有会话时渲染的就是档案页）。带令牌、无会话、非法会话一律 303 回 `/` 且不写盘。",
         "responses": {
           "303": {
-            "description": "成功回 `/`；字段没填对回 `/revert?err=badsnap`，那一版已经不在回 `?err=gone`，存不下当前这版（本次已取消）回 `?err=nosnap`；令牌、无会话与非法会话都回 `/`（不带 err）"
+            "description": "成功回 `/`；字段没填对回 `/revert?err=badsnap`，那一版已不可用回 `?err=gone`，预览过期回 `?err=revertstale&to-rev=<版本>`，存不下当前这版（本次已取消）回 `?err=nosnap`；令牌、无会话与非法会话都回 `/`（不带 err）"
           },
           "422": {
             "description": "表单读不出来、同名多值：{code, detail（字段级错误时为空串）, errors[{field, reason}]}"

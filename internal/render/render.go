@@ -469,9 +469,10 @@ type AdminField struct {
 // HTML 本来就有原生控件（radio），零 JS 可用、可键盘操作、读屏软件会念出
 // 选中项——自己拿 <select> 或一排按钮拼一份，换来的只是"看起来像"。
 type AdminChoice struct {
-	Value string
-	Label string
-	Hint  string // 这一格的补充说明，空串不印
+	Value   string
+	Label   string
+	Hint    string // 这一格的补充说明，空串不印
+	Preview string // 选中该版本时显示的回退影响
 	// Checked 是**服务端**算出来的默认值，不用 JS 去读"当前值"：
 	// 确认页要提交的那一格，服务端本来就知道该预选哪一格。
 	Checked bool
@@ -507,8 +508,9 @@ type AdminAction struct {
 	// Choices 与 Fields 是互斥的两种形状。空 Choices 一格也不画——设 PIN、
 	// 删档、停用那三页走的一直是 Fields，它们不会因为这一族存在而多出一个
 	// 空 fieldset。
-	Choices    []AdminChoice
-	ChoiceName string // 这一族的表单字段名（回退页是 to-rev）
+	Choices     []AdminChoice
+	ChoiceName  string // 这一族的表单字段名（回退页是 to-rev）
+	PreviewBase string // 回退预览对应的当前书签状态
 	// ChoiceLegend 是那一族的组标题（"选一版"）。印在 fieldset 的 legend 上，
 	// 读屏软件靠它知道这一组 radio 是什么。
 	ChoiceLegend string

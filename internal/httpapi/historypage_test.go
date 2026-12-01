@@ -206,7 +206,7 @@ func TestHistory_每种形状都有一句话(t *testing.T) {
 	// 账号类三发，顺序有讲究：**回退要赶在停用之前**——一份被停用的档案
 	// 在界面上已经进不去，那时再发 POST /revert 拿到的是"停用"那一族的 303，
 	// 就不是这一发要验的结论了。
-	if rec := postForm(h, "/revert", "to-rev=1", historyDadCookie); rec.Code != http.StatusSeeOther {
+	if rec := postForm(h, "/revert", "to-rev=1&preview-base="+revertBase(t, h, "/revert", historyDadCookie), historyDadCookie); rec.Code != http.StatusSeeOther {
 		t.Fatalf("回退该 303, got %d %s", rec.Code, rec.Body)
 	}
 	if rec := post(h, "/api/v1/profiles/pin", `{"profile":"dad","new":"4321"}`, "", adminTok); rec.Code != 200 {

@@ -56,6 +56,10 @@ func Test档案页交互横扫(t *testing.T) {
 	runBrowserSweeps(t, "sweep.mjs", "sweep-variants.mjs")
 }
 
+func TestOfflineQueueConflictInteraction(t *testing.T) {
+	runBrowserSweeps(t, "sweep-offline-conflict.mjs")
+}
+
 func TestDualURLInteraction(t *testing.T) {
 	runBrowserSweeps(t, "sweep-dual-url.mjs")
 }

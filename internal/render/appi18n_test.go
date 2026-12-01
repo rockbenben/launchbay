@@ -42,7 +42,7 @@ func TestAppI18N_与语言包逐条一致(t *testing.T) {
 			}
 			count := 1
 			for _, key := range cat.Keys() {
-				if strings.HasPrefix(key, "app.") {
+				if strings.HasPrefix(key, "app.") || key == "notice.disabled" {
 					count++
 					if got[key] != cat.T(key) {
 						t.Errorf("%s 缺失或与词典不一致", key)

@@ -70,8 +70,10 @@ type revertOutcome struct {
 	NotFound bool
 	// SnapFailed 是"当前这一版存不下来，本次恢复已取消"（API 那边的 507）。
 	// 与 NotFound 分开：书签一个字都没变，值得说清是哪一种。
-	SnapFailed bool
-	Done       bool // 真的写下去了。false 且无错是"不该发生的形状"，API 那条据此报 500
+	SnapFailed       bool
+	PreviewStale     bool
+	UnreadableTarget bool
+	Done             bool // 真的写下去了。false 且无错是"不该发生的形状"，API 那条据此报 500
 }
 
 // revertLocked 是 revert 的**唯一落点**：档案锁内完成快照→写盘→审计，
@@ -87,7 +89,7 @@ type revertOutcome struct {
 //
 // 坏档案（bookmarks.json 读不了）恰恰是最需要 revert 的时刻，所以这里
 // 不走 Current()：直接读快照，当前状态只在"能做快照时"做快照。
-func (s *Server) revertLocked(id, actor string, rev int64, by string) (revertOutcome, error) {
+func (s *Server) revertLocked(id, actor string, rev int64, by string, previewBase *string) (revertOutcome, error) {
 	var out revertOutcome
 	err := s.deps.Store.WithProfileLock(id, func() error {
 		// 档案不存在才 404；profile.json 坏了**继续恢复**——revert 只回
@@ -103,6 +105,10 @@ func (s *Server) revertLocked(id, actor string, rev int64, by string) (revertOut
 		}
 		if err != nil {
 			// 快照在但读不出字节（I/O 错）不是"不存在"：别把它粉饰成 404。
+			if previewBase != nil {
+				out.UnreadableTarget = true
+				return nil
+			}
 			return err
 		}
 		b, err := store.DecodeBookmarks(s.deps.Store.BookmarksPath(id), raw)
@@ -110,7 +116,21 @@ func (s *Server) revertLocked(id, actor string, rev int64, by string) (revertOut
 			// 快照本身坏了：报 500（这是真的内部错误），不假装恢复成功。
 			// 错误里点名是哪份快照——裸解码错误只说 bookmarks.json，
 			// 而坏的是 snapshots/<rev>/bookmarks.json。
+			if previewBase != nil {
+				out.UnreadableTarget = true
+				return nil
+			}
 			return fmt.Errorf("profile %s 的快照 rev %d 读不了: %w", id, rev, err)
+		}
+		if previewBase != nil {
+			_, actual, err := s.revertPreviewBase(id)
+			if err != nil {
+				return err
+			}
+			if actual != *previewBase {
+				out.PreviewStale = true
+				return nil
+			}
 		}
 		// 当前状态先保住——revert 也是一次写入，写坏了还得能回来。
 		// 分诊与 Task 5 的 batch 同一口径：裁剪失败返回 rev>0 并带错，
@@ -218,7 +238,7 @@ func (s *Server) handleRevert(w http.ResponseWriter, r *http.Request) {
 	if s.profileDisabledRefuse(w, id) {
 		return
 	}
-	out, err := s.revertLocked(id, actor, rev, byOfRequest(r))
+	out, err := s.revertLocked(id, actor, rev, byOfRequest(r), nil)
 	if err != nil {
 		writeInternalError(w, err)
 		return
