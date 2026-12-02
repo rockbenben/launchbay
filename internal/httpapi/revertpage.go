@@ -264,26 +264,23 @@ func revertPreview(tr tr, cur, target *model.Bookmarks) string {
 	if cur == nil {
 		return tr.t("revert.preview.unreadable", bookimport.CountItems(target))
 	}
-	type itemRef struct {
-		group string
-		item  model.Item
-	}
-	index := func(b *model.Bookmarks) (map[[2]string]model.Item, map[string][]itemRef) {
+	index := func(b *model.Bookmarks) (map[[2]string]model.Item, map[string][]string) {
 		items := make(map[[2]string]model.Item)
-		byID := make(map[string][]itemRef)
+		groupsByID := make(map[string][]string)
 		for _, g := range b.Groups {
 			for _, it := range g.Items {
 				items[[2]string{g.ID, it.ID}] = it
-				byID[it.ID] = append(byID[it.ID], itemRef{g.ID, it})
+				groupsByID[it.ID] = append(groupsByID[it.ID], g.ID)
 			}
 		}
-		return items, byID
+		return items, groupsByID
 	}
 	before, beforeIDs := index(cur)
 	after, afterIDs := index(target)
 	isMove := func(id string) bool {
 		a, b := beforeIDs[id], afterIDs[id]
-		return len(a) == 1 && len(b) == 1 && a[0].group != b[0].group && a[0].item.URL == b[0].item.URL
+		// 旧快照里的重复 ID 无法可靠配对。
+		return len(a) == 1 && len(b) == 1 && a[0] != b[0]
 	}
 	var restored, removed, changed int
 	var names []string

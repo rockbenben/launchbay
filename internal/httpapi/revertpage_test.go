@@ -482,6 +482,26 @@ func TestRevertPage_每行说出它与上面那一版的差(t *testing.T) {
 	}
 }
 
+func TestRevertPreviewCountsMoveWithURLChangeOnce(t *testing.T) {
+	_, h := setupBatch(t)
+	body := `{"profile":"dad","by":"web","expectedRev":1,"ops":[
+	  {"op":"add","path":"groups","value":{"id":"tools","title":"工具","layout":"list"}},
+	  {"op":"set","path":"groups/nas/items/dsm/url","value":"https://example.com/nas"},
+	  {"op":"move","path":"groups/nas/items/dsm","to":"tools","index":0}]}`
+	if rec := post(h, "/api/v1/batch", body, "", dadTok); rec.Code != http.StatusOK {
+		t.Fatalf("前置写入失败: %d %s", rec.Code, rec.Body)
+	}
+
+	rec := get(h, "/revert?to-rev=1", revertDadCookie)
+	page := rec.Body.String()
+	if rec.Code != http.StatusOK ||
+		!strings.Contains(page, "将恢复 0 条、移除 0 条、更改或移动 1 条书签。") ||
+		strings.Contains(page, "将移除：群晖") {
+		t.Fatalf("回退预览应将改址与挪组算成一次变更: %d %v", rec.Code,
+			regexp.MustCompile(`<small class="revert-preview"[^>]*>([^<]*)</small>`).FindStringSubmatch(page))
+	}
+}
+
 func TestRevertPreviewRequiresConfirmationAfterChange(t *testing.T) {
 	s, h := setupBatch(t)
 	twoRevisions(t, h)
