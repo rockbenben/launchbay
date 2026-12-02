@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/rockbenben/launchbay/internal/i18n"
 	"github.com/rockbenben/launchbay/internal/model"
 	"github.com/rockbenben/launchbay/internal/ops"
 	"github.com/rockbenben/launchbay/internal/render"
@@ -109,19 +110,15 @@ func (s *Server) handleHistoryPage(w http.ResponseWriter, r *http.Request) {
 		name = p.Title
 	}
 
-	entries, err := s.deps.Store.ReadHistory(id, 0)
+	entries, total, err := s.deps.Store.ReadHistoryWithTotal(id, historyRowsOnPage)
 	if err != nil {
 		writeInternalError(w, err)
 		return
 	}
-	dict := s.historyDict(r, id)
-
-	shown := entries
-	if len(shown) > historyRowsOnPage {
-		shown = shown[:historyRowsOnPage]
-	}
-	rows := make([]render.HistoryRow, 0, len(shown))
-	for _, e := range shown {
+	lang := s.langOfProfile(r, p)
+	dict := s.historyDict(id, tr{cat: i18n.Load(lang)})
+	rows := make([]render.HistoryRow, 0, len(entries))
+	for _, e := range entries {
 		rows = append(rows, s.historyRow(e, dict))
 	}
 
@@ -134,10 +131,10 @@ func (s *Server) handleHistoryPage(w http.ResponseWriter, r *http.Request) {
 	// 截断结论只在真的截断时才有。**"一共记了 N 次"说的是这一份**，不是这台
 	// 机器：审计线是全机器共用的一个文件，那句话说成机器会被读成"别人家的改动
 	// 也混在这一页里"，而这一页要避免的正是那种暗示。
-	if len(entries) > len(shown) {
-		view.Foot = dict.tr.t("history.foot", historyRowsOnPage, len(entries))
+	if total > len(entries) {
+		view.Foot = dict.tr.t("history.foot", len(entries), total)
 	}
-	page, err := s.deps.Render.HistoryPage(view, s.langOf(r, id))
+	page, err := s.deps.Render.HistoryPage(view, lang)
 	if err != nil {
 		writeInternalError(w, err)
 		return
@@ -147,9 +144,11 @@ func (s *Server) handleHistoryPage(w http.ResponseWriter, r *http.Request) {
 
 // historyRow 把一个历史行烤成页面上的一行。
 func (s *Server) historyRow(e store.HistoryEntry, dict *historyDict) render.HistoryRow {
-	// 名字要在写短句**之前**补：一行的前几条可能引用了一个盘上已经不存在的条目，
-	// 而那一版恰好是能认出它名字的那一版。
-	dict.need(e.Rev - 1)
+	// 按版本倒着读时，若这一步只改地址、标签等字段，改动前后的名字完全相同。
+	// 复用手头这一版，给真正需要补名字的记录留下快照读取次数。
+	if dict.snapshot != nil && dict.snapshotRev == e.Rev && keepsHistoryNames(e.Ops) {
+		dict.snapshotRev = e.Rev - 1
+	}
 	row := render.HistoryRow{
 		At:      e.At,
 		Channel: dict.channelLabel(e.By),
@@ -181,10 +180,27 @@ func (s *Server) historyRow(e store.HistoryEntry, dict *historyDict) render.Hist
 			row.More = dict.tr.t("history.ops.more", len(e.Ops)-historyOpsOnRow)
 			break
 		}
-		row.Ops = append(row.Ops, s.opPhrase(op, dict))
+		row.Ops = append(row.Ops, s.opPhrase(op, dict, e.Rev-1))
 	}
 	row.Ops = s.collapseRepeats(dict.tr, row.Ops)
 	return row
+}
+
+func keepsHistoryNames(changes []store.HistoryOp) bool {
+	for _, change := range changes {
+		if change.Op != "set" {
+			return false
+		}
+		switch sh := ops.ShapeOf(change.Path); sh.Kind {
+		case ops.ShapeGroupField, ops.ShapeItemField, ops.ShapeItemURLsWAN:
+			if sh.Field == "title" || sh.Field == "name" {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // collapseRepeats 把**相邻重复**的短句并成一句带次数。
@@ -222,7 +238,7 @@ func (s *Server) collapseRepeats(t tr, ops []string) []string {
 //  2. 书签树里的形状走 ops.ShapeOf——文法只有写侧那一份。
 //  3. 都不像就**原样印路径**。这一支看着难看，但它是唯一不撒谎的兜底：
 //     历史里真有这样一行，界面却说"没这东西"，等于把这一页变成假账。
-func (s *Server) opPhrase(op store.HistoryOp, dict *historyDict) string {
+func (s *Server) opPhrase(op store.HistoryOp, dict *historyDict, snapshotRev int64) string {
 	if op.Op == "revert" && strings.HasPrefix(op.Path, "snapshots/") {
 		return dict.tr.t("history.op.revert", strings.TrimPrefix(op.Path, "snapshots/"))
 	}
@@ -239,23 +255,23 @@ func (s *Server) opPhrase(op store.HistoryOp, dict *historyDict) string {
 	case ops.ShapeGroups:
 		return dict.tr.t("history.op.group.add")
 	case ops.ShapeGroup:
-		return dict.tr.t("history.op.group.remove", dict.groupName(sh.GroupID))
+		return dict.tr.t("history.op.group.remove", dict.label(sh, snapshotRev))
 	case ops.ShapeGroupField:
-		name := dict.groupName(sh.GroupID)
+		name := dict.label(sh, snapshotRev)
 		if key, ok := groupFieldKeys[sh.Field]; ok {
 			return dict.tr.t(key, name)
 		}
 		return dict.tr.t("history.op.group.field", name, sh.Field)
 	case ops.ShapeItems:
-		return dict.tr.t("history.op.item.add", dict.groupName(sh.GroupID))
+		return dict.tr.t("history.op.item.add", dict.label(sh, snapshotRev))
 	case ops.ShapeItem:
-		label := dict.itemName(sh.GroupID, sh.ItemID)
+		label := dict.label(sh, snapshotRev)
 		if op.Op == "move" {
 			return dict.tr.t("history.op.item.move", label)
 		}
 		return dict.tr.t("history.op.item.remove", label)
 	case ops.ShapeItemField, ops.ShapeItemURLsWAN:
-		label := dict.itemName(sh.GroupID, sh.ItemID)
+		label := dict.label(sh, snapshotRev)
 		if key, ok := itemFieldKeys[sh.Field]; ok {
 			return dict.tr.t(key, label)
 		}
@@ -286,76 +302,77 @@ type historyDict struct {
 	id string
 	// tr 是**这一份**的翻译器（2026-10-20）：这一页的每一句话都要跟档案页
 	// 的 chrome 同一种语言，否则一页上会出现多种语言混排。
-	tr     tr
-	sep    string
-	groups map[string]string
-	items  map[string]string
-	// opened 记"这一版开过了"，成功的与失败的都记：一次开不动的快照
-	// 不该在同一页里被重试 12 次。
-	opened map[int64]bool
-	reads  int
+	tr      tr
+	sep     string
+	current map[string]string
+	// 一行里的动作共用同一份快照；读失败也记住版本，避免每个名字都重试。
+	snapshotRev int64
+	snapshot    map[string]string
+	reads       int
 }
 
-func (s *Server) historyDict(r *http.Request, id string) *historyDict {
-	d := &historyDict{st: s.deps.Store, id: id, tr: s.trFor(r, id), sep: s.trFor(r, id).t("history.sep"),
-		groups: map[string]string{}, items: map[string]string{}, opened: map[int64]bool{}}
+func (s *Server) historyDict(id string, t tr) *historyDict {
+	d := &historyDict{st: s.deps.Store, id: id, tr: t, sep: t.t("history.sep"), snapshotRev: -1}
 	// 坏档、读不动、不存在——都当"现在这一版没有可借的名字"，不拦这一页。
-	if snap, err := s.deps.Store.Current(id); err == nil {
-		d.fill(snap.B)
+	if b, err := d.st.LoadBookmarks(id); err == nil {
+		d.current = historyNames(b)
 	}
 	return d
 }
 
-func (d *historyDict) fill(b *model.Bookmarks) {
-	if b == nil {
-		return
-	}
+func historyNames(b *model.Bookmarks) map[string]string {
+	names := make(map[string]string)
 	for _, g := range b.Groups {
 		if strings.TrimSpace(g.Title) != "" {
-			d.groups[g.ID] = g.Title
+			names[g.ID] = g.Title
 		}
 		for _, it := range g.Items {
 			// 键带分组：两个分组各有一个 id 为 `test` 的条目是真能出现的
 			// （导入把嵌套文件夹拍平时就会），只按条目 id 存会让它们共用一个名字。
 			if strings.TrimSpace(it.Name) != "" {
-				d.items[g.ID+"/"+it.ID] = it.Name
+				names[g.ID+"/"+it.ID] = it.Name
 			}
 		}
 	}
+	return names
 }
 
-// need 为"rev 之前那一版"补名字。rev <= 0 没有之前（账号类动作不产生书签版本）。
-func (d *historyDict) need(rev int64) {
-	if rev <= 0 || d.opened[rev] || d.reads >= historyNameReads {
-		return
+func (d *historyDict) snapshotNames(rev int64) map[string]string {
+	if d.reads >= historyNameReads {
+		return nil
 	}
-	d.opened[rev] = true
 	d.reads++
 	raw, err := d.st.LoadSnapshot(d.id, rev)
 	if err != nil {
-		return
+		return nil
 	}
 	b, err := store.DecodeBookmarks(d.st.BookmarksPath(d.id), raw)
 	if err != nil {
-		return
+		return nil
 	}
-	d.fill(b)
+	return historyNames(b)
 }
 
-func (d *historyDict) groupName(gid string) string {
-	if n, ok := d.groups[gid]; ok {
-		return n
+func (d *historyDict) name(key, fallback string, rev int64) string {
+	if name := d.current[key]; name != "" {
+		return name
 	}
-	return gid
+	if rev < 0 {
+		return fallback
+	}
+	if rev != d.snapshotRev {
+		d.snapshotRev, d.snapshot = rev, d.snapshotNames(rev)
+	}
+	if name := d.snapshot[key]; name != "" {
+		return name
+	}
+	return fallback
 }
 
-// itemName 是「自建服务 › 群晖 DSM」那一句。分隔符走语言包（`history.sep`）
-// 而不是在这里拼一个字符：它是屏幕上的字，而屏上的字只有一份、住在语言包里
-// （AGENTS.md 那条纪律一）。今天的语言包里大多是 ` › `（阿拉伯语是 `›`），将来要换也是改语言包。
-func (d *historyDict) itemName(gid, iid string) string {
-	name := iid
-	if n, ok := d.items[gid+"/"+iid]; ok {
-		name = n
+func (d *historyDict) label(sh ops.Shape, rev int64) string {
+	group := d.name(sh.GroupID, sh.GroupID, rev)
+	if sh.ItemID == "" {
+		return group
 	}
-	return d.groupName(gid) + d.sep + name
+	return group + d.sep + d.name(sh.GroupID+"/"+sh.ItemID, sh.ItemID, rev)
 }

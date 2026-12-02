@@ -100,9 +100,9 @@ func TestHistory_把人话渲染出来(t *testing.T) {
 	}
 	page := rec.Body.String()
 	for _, want := range []string{
-		"AI 助手",         // 渠道那一格
-		"改名 · NAS › 群晖", // 名字是**现在的**名字（这一条刚被改成"群晖 DSM"）
-		"新增一条 · 放进 NAS", // add 只到分组那一层：历史里没有 value，新条目的名字无从得知
+		"AI 助手",             // 渠道那一格
+		"改名 · NAS › 群晖 DSM", // 历史行用改名后的全名
+		"新增一条 · 放进 NAS",     // add 只到分组那一层：历史里没有 value，新条目的名字无从得知
 		"2 处改动",
 		"第 2 版",
 	} {
@@ -146,11 +146,20 @@ func TestHistory_看不到别人的行(t *testing.T) {
 // 这一条是这一页最容易被省掉的判断：省掉之后，"谁删了我的东西"回答成
 // "删了 groups/nas/items/dsm"——而被删的那一条恰恰最需要被念出名字。
 func TestHistory_删掉的那条从快照里找回名字(t *testing.T) {
-	_, h := setupBatch(t) // dad 的夹具里那条叫「群晖」
+	s, h := setupBatch(t) // dad 的夹具里那条叫「群晖」
 	body := `{"profile":"dad","by":"cli","expectedRev":1,"ops":[
 	  {"op":"remove","path":"groups/nas/items/dsm"}]}`
 	if rec := post(h, "/api/v1/batch", body, "", dadTok); rec.Code != 200 {
 		t.Fatalf("前置删除失败: %d %s", rec.Code, rec.Body)
+	}
+	// 最近的若干条都只改文档字段，不能把找回已删书签的快照读取次数用光。
+	for i := range historyNameReads {
+		if err := s.AppendHistory(store.HistoryEntry{
+			At: historyAt(0), Profile: "dad", Rev: int64(i + 3),
+			Ops: []store.HistoryOp{{Op: "set", Path: "footer"}},
+		}); err != nil {
+			t.Fatal(err)
+		}
 	}
 	page := get(h, "/history", historyDadCookie).Body.String()
 	if !strings.Contains(page, "删掉 · NAS › 群晖") {
@@ -189,7 +198,7 @@ func TestHistory_每种形状都有一句话(t *testing.T) {
 		`{"op":"remove","path":"groups/media"}`,
 	}
 	want := []string{
-		"新增了一个分组", "新增一条 · 放进 影音", "改名 · ", "改地址 · ", "换图标 · ",
+		"新增了一个分组", "新增一条 · 放进 影音", "改名 · 影音 › 影视库", "改地址 · 影音 › 影音库", "换图标 · ",
 		"改说明 · ", "改别名 · ", "改标签 · ", "改 AI 备注 · ",
 		"改分组名 · ", "改这一组的排法 · ", "改这一组的颜色 · ",
 		"挪动 · ", "删掉 · ", "删掉整个分组 · ",

@@ -2,13 +2,13 @@ package store
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"slices"
-	"strings"
 )
 
 // ByValues 是 spec §4.6 的渠道枚举。它是调用方自报的口径，只用于历史
@@ -77,28 +77,35 @@ func (s *Store) AppendHistory(e HistoryEntry) error {
 // 之间没有先后关系，跨档案按 rev 排会把审计线搅乱。
 // profile 为空 = 全部；limit<=0 = 不限。坏行跳过，整文件读不了才报错。
 func (s *Store) ReadHistory(profile string, limit int) ([]HistoryEntry, error) {
+	entries, _, err := s.ReadHistoryWithTotal(profile, limit)
+	return entries, err
+}
+
+// ReadHistoryWithTotal 同一次扫描中统计匹配的有效行数，只保留 limit 指定的最近记录。
+func (s *Store) ReadHistoryWithTotal(profile string, limit int) ([]HistoryEntry, int, error) {
 	f, err := os.Open(s.HistoryPath())
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return nil, nil
+			return nil, 0, nil
 		}
-		return nil, fmt.Errorf("读 %s: %w", s.HistoryPath(), err)
+		return nil, 0, fmt.Errorf("读 %s: %w", s.HistoryPath(), err)
 	}
 	defer f.Close()
 
 	var out []HistoryEntry
-	oldest := 0
+	oldest, total := 0, 0
 	// 用 bufio.Reader 而不是 Scanner：Scanner 有行长上限，超限是
 	// ErrTooLong **且不可恢复**——一条超长行就让整档历史读不出来，
 	// 正是"坏一行不许坏全家"反着来的方向（评审 Important #2）。
-	// ReadString 没有上限，行长多少就吃多少，坏行只剩"解不开"一种。
+	// ReadBytes 没有上限，行长多少就吃多少，坏行只剩"解不开"一种。
 	br := bufio.NewReader(f)
 	for {
-		line, readErr := br.ReadString('\n')
-		if trimmed := strings.TrimSpace(line); trimmed != "" {
+		line, readErr := br.ReadBytes('\n')
+		if trimmed := bytes.TrimSpace(line); len(trimmed) != 0 {
 			var e HistoryEntry
 			// 解不开就丢这一行，继续读后面的。
-			if json.Unmarshal([]byte(trimmed), &e) == nil && (profile == "" || e.Profile == profile) {
+			if json.Unmarshal(trimmed, &e) == nil && (profile == "" || e.Profile == profile) {
+				total++
 				// 环形缓冲区仅保留最新的 limit 条记录（2026-11-09 优化）：
 				// 审计线日积月累会长达数万行，即便只查最近 100 条，也避免把全部匹配记录
 				// 保留在内存中到最后才截取，将内存占用严格限定在请求条数。
@@ -114,11 +121,11 @@ func (s *Store) ReadHistory(profile string, limit int) ([]HistoryEntry, error) {
 			if errors.Is(readErr, io.EOF) {
 				break
 			}
-			return nil, fmt.Errorf("扫历史: %w", readErr)
+			return nil, 0, fmt.Errorf("扫历史: %w", readErr)
 		}
 	}
 	// 环形缓冲区中最新的条目位于 oldest 之前，原地翻转两段切片使输出保持“最新在前”。
 	slices.Reverse(out[:oldest])
 	slices.Reverse(out[oldest:])
-	return out, nil
+	return out, total, nil
 }

@@ -24,9 +24,12 @@ func TestReadHistoryLimitedTailWrapsAfterFiltering(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, limit := range []int{1, 3, 7, 31, 40, -1} {
-			got, err := s.ReadHistory(profile, limit)
+			got, total, err := s.ReadHistoryWithTotal(profile, limit)
 			if err != nil {
 				t.Fatal(err)
+			}
+			if total != len(all) {
+				t.Errorf("profile=%q limit=%d: total=%d, want %d", profile, limit, total, len(all))
 			}
 			want := all
 			if limit > 0 && len(want) > limit {
