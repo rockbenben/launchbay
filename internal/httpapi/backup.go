@@ -70,6 +70,7 @@ type backupSettings struct {
 	Theme           *string `json:"theme,omitempty"`
 	Layout          *string `json:"layout,omitempty"`
 	View            *string `json:"view,omitempty"`
+	DesktopDensity  *string `json:"desktopDensity,omitempty"`
 	AddrLevel       *string `json:"addrLevel,omitempty"`
 	PageTitle       *string `json:"pageTitle,omitempty"`
 	Language        *string `json:"language,omitempty"`
@@ -166,7 +167,7 @@ func (s *Server) handleBackup(w http.ResponseWriter, r *http.Request) {
 
 // settingsOf 把 profile.json 里那几格台面偏好取出来。
 //
-// **八格全给**（连空串也写进去）：空串是"没选过"，是**值**而不是"没有这一格"。
+// **九格全给**（连空串也写进去）：空串是"没选过"，是**值**而不是"没有这一格"。
 // 少了它，恢复到另一台机器时那一格会留在原样——于是"没选过"与"选了默认"
 // 在盘上分不开（model.Profile 那一族形状纪律）。
 func settingsOf(p *model.Profile) *backupSettings {
@@ -183,6 +184,7 @@ func settingsOf(p *model.Profile) *backupSettings {
 		Layout:          &layout,
 		View:            &view,
 		AddrLevel:       &addr,
+		DesktopDensity:  &p.DesktopDensity,
 		PageTitle:       &title,
 		Language:        &lang,
 		LinkMode:        &link,
@@ -469,6 +471,10 @@ func checkBackupSettings(st *backupSettings) *backupError {
 		return backupErr(http.StatusUnprocessableEntity, apierr.FieldInvalid, "backup.err.settings",
 			"整页形态只能是 "+strings.Join(model.ViewValues, "|"))
 	}
+	if st.DesktopDensity != nil && *st.DesktopDensity != "" && !model.ValidDesktopDensity(*st.DesktopDensity) {
+		return backupErr(http.StatusUnprocessableEntity, apierr.FieldInvalid, "backup.err.settings",
+			"desktopDensity 只能是 "+strings.Join(model.DesktopDensityValues, "|"))
+	}
 	if st.AddrLevel != nil && *st.AddrLevel != "" && !model.ValidAddrLevel(*st.AddrLevel) {
 		return backupErr(http.StatusUnprocessableEntity, apierr.FieldInvalid, "backup.err.settings",
 			"第二行只能是 "+strings.Join(model.AddrValues, "|"))
@@ -513,6 +519,10 @@ func (s *Server) applyBackupSettings(id string, st *backupSettings) ([]string, e
 		if st.View != nil {
 			p.View = *st.View
 			written = append(written, "view")
+		}
+		if st.DesktopDensity != nil {
+			p.DesktopDensity = *st.DesktopDensity
+			written = append(written, "desktopDensity")
 		}
 		if st.AddrLevel != nil {
 			p.AddrLevel = *st.AddrLevel

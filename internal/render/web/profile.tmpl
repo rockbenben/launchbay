@@ -13,7 +13,7 @@
 <style>{{.CSS}}</style>
 <link rel="stylesheet" href="{{.AppCSS}}">
 </head>
-<body data-profile-layout="{{.Profile.Layout}}"{{with .Profile.View}} data-profile-view="{{.}}"{{end}}{{with .AddrLevel}} data-addr-level="{{.}}"{{end}} data-profile="{{.Profile.ID}}" data-rev="{{.Rev}}" data-max-group-title="{{.MaxGroupTitleRunes}}"{{with .Add}} data-add="{{.}}" data-add-title="{{$.AddTitle}}"{{end}}>
+<body data-profile-layout="{{.Profile.Layout}}"{{with .Profile.View}} data-profile-view="{{.}}"{{end}}{{if not .Profile.PageTitle}} data-default-title{{end}}{{with .Profile.DesktopDensity}} data-desktop-density="{{.}}"{{end}}{{with .AddrLevel}} data-addr-level="{{.}}"{{end}} data-profile="{{.Profile.ID}}" data-rev="{{.Rev}}" data-max-group-title="{{.MaxGroupTitleRunes}}"{{with .Add}} data-add="{{.}}" data-add-title="{{$.AddTitle}}"{{end}}>
 <a class="skip-link" href="#main-content">{{.T "common.skip"}}</a>
 <header class="bookmark-header">
   {{/* 顶栏这行大字是**这一页叫什么**（Profile.PageTitle，可在「页面名字」那一格里改），
@@ -243,7 +243,7 @@
      磁盘上的标题一个字都没改，拆成两半只是为了读起来有层级（exec.go 的
      pathSplit，判据只有那一份）；title 属性仍挂全名，截断与悬停都不丢信息。 */}}
 <section aria-labelledby="g-{{.ID}}" data-gid="{{.ID}}" data-layout="{{.Layout}}" data-depth="{{.Depth}}"{{if .AccentCSS}} style="--sec-accent:{{.AccentCSS}};--d:{{.Depth}}"{{else}} style="--d:{{.Depth}}"{{end}}>
-  <h2 id="g-{{.ID}}" tabindex="-1" data-group="{{.ID}}" title="{{.Title}}">{{with .Parents}}<span class="sec-path">{{.}} /</span>{{end}}<span class="sec-leaf">{{.Leaf}}</span>
+  <h2 id="g-{{.ID}}" tabindex="-1" data-group="{{.ID}}" title="{{.Title}}">{{with .Parents}}<span class="sec-path">{{.}} /</span>{{end}}<span class="sec-leaf">{{.Leaf}}</span><span class="desk-count" data-count="{{.Count}}"></span>
     <button type="button" class="grp-add" disabled>+</button>
     <button type="button" class="layoutbtn" disabled>{{if eq .Layout "tiles"}}▦{{else}}☰{{end}}</button>
   </h2>
@@ -280,7 +280,7 @@
           <span class="badge warn ext" title="{{$.T "profile.external.title"}}">{{$.T "profile.external.badge"}}</span>
         </span>
           {{if .Missing}}<span class="badge" data-icon-missing title="{{$.T "profile.icon.title"}}">{{$.T "profile.icon.missing"}}</span>{{end}}
-          <span class="tags-row">{{range .Alias}}<span class="tag">{{.}}</span>{{end}}{{range .Tags}}<span class="tag">{{.}}</span>{{end}}</span>
+          <span class="tags-row">{{range .Alias}}<span class="tag">{{.}}</span>{{end}}{{range .Tags}}<span class="tag topic">{{.}}</span>{{end}}</span>
         </span>
       {{else}}
         <a class="card" href="{{.URL}}"{{if $.Bookmarks.OpenInNewTab}} target="_blank" rel="noopener noreferrer"{{end}}>
@@ -315,7 +315,7 @@
           {{else if .Desc}}<i>{{.Desc}}</i>
           {{else}}<i class="host">{{hostOf .URL}}</i>{{end}}{{end}}
           {{if .Missing}}<span class="badge" data-icon-missing title="{{$.T "profile.icon.title"}}">{{$.T "profile.icon.missing"}}</span>{{end}}
-          <span class="tags-row">{{range .Alias}}<span class="tag">{{.}}</span>{{end}}{{range .Tags}}<span class="tag">{{.}}</span>{{end}}</span>
+          <span class="tags-row">{{range .Alias}}<span class="tag">{{.}}</span>{{end}}{{range .Tags}}<span class="tag topic">{{.}}</span>{{end}}</span>
         </a>
       {{end}}
     </li>
@@ -560,6 +560,17 @@
         <button type="submit" name="theme" value="auto" aria-pressed="{{if eq .Profile.Theme "auto"}}true{{else}}false{{end}}" title="{{.T "prefs.theme.auto.title"}}">{{.T "profile.theme.auto"}}</button>
         <button type="submit" name="theme" value="dark" aria-pressed="{{if eq .Profile.Theme "dark"}}true{{else}}false{{end}}" title="{{.T "prefs.theme.dark.title"}}">{{.T "profile.theme.dark"}}</button>
         <button type="submit" name="theme" value="light" aria-pressed="{{if eq .Profile.Theme "light"}}true{{else}}false{{end}}" title="{{.T "prefs.theme.light.title"}}">{{.T "profile.theme.light"}}</button>
+      </div>
+    </div>
+  </form>
+
+  <form method="post" action="/prefs" class="prefs-row desk-density">
+    <div class="prefs-field">
+      <span class="prefs-label" id="prefs-density-label">{{.T "prefs.desktopDensity"}}</span>
+      <p class="prefs-hint" id="prefs-density-hint">{{.T "prefs.desktopDensity.hint"}}</p>
+      <div class="prefs-keys" role="group" aria-labelledby="prefs-density-label" aria-describedby="prefs-density-hint">
+        <button type="submit" name="desktopDensity" value="compact" aria-pressed="{{ne .Profile.DesktopDensity "comfortable"}}">{{.T "prefs.desktopDensity.compact"}}</button>
+        <button type="submit" name="desktopDensity" value="comfortable" aria-pressed="{{eq .Profile.DesktopDensity "comfortable"}}">{{.T "prefs.desktopDensity.comfortable"}}</button>
       </div>
     </div>
   </form>

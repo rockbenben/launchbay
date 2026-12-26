@@ -539,3 +539,55 @@ func TestPrefs_页面名改得动清空回默认且不碰rev(t *testing.T) {
 		t.Errorf("被拒的那次不许写盘，盘上成了 %q", p.PageTitle)
 	}
 }
+
+func TestDesktopDensityPreferences(t *testing.T) {
+	s, h := setup(t)
+	cookie := loginCookie(t, h, "dad", "1234")
+	check := func(want string) {
+		t.Helper()
+		p, err := s.LoadProfile("dad")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.DesktopDensity != want {
+			t.Fatalf("desktopDensity = %q, want %q", p.DesktopDensity, want)
+		}
+	}
+	check("")
+	for _, body := range []string{"desktopDensity=comfortable", "theme=light"} {
+		if rec := postForm(h, "/prefs", body, cookie); rec.Code != 303 {
+			t.Fatalf("%s: %d %s", body, rec.Code, rec.Body.String())
+		}
+		check("comfortable")
+	}
+	for _, v := range []string{"", "invalid", "compact&desktopDensity=comfortable"} {
+		if rec := postForm(h, "/prefs", "desktopDensity="+v, cookie); rec.Code != 422 || !strings.Contains(rec.Body.String(), "desktopDensity") {
+			t.Fatalf("%s: %d %s", v, rec.Code, rec.Body.String())
+		}
+		check("comfortable")
+	}
+	settings := backupOf(t, h, "/api/v1/backup?profile=dad", cookie)["settings"].(map[string]any)
+	if settings["desktopDensity"] != "comfortable" {
+		t.Fatal(settings)
+	}
+	if rec := postForm(h, "/prefs", "desktopDensity=compact", cookie); rec.Code != 303 {
+		t.Fatal(rec.Code)
+	}
+	check("compact")
+	for _, tc := range []struct {
+		settings string
+		code     int
+		want     string
+	}{
+		{`{"theme":"dark"}`, 200, "compact"},
+		{`{"desktopDensity":"invalid"}`, 422, "compact"},
+		{`{"desktopDensity":"comfortable"}`, 200, "comfortable"},
+		{`{"desktopDensity":""}`, 200, ""},
+	} {
+		body := `{"kind":"launchbay-backup","version":1,"profile":"dad","settings":` + tc.settings + "}"
+		if rec := post(h, "/api/v1/restore", body, cookie, ""); rec.Code != tc.code {
+			t.Fatalf("%s: %d %s", body, rec.Code, rec.Body.String())
+		}
+		check(tc.want)
+	}
+}

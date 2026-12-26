@@ -1209,8 +1209,13 @@
         // 「留在浮层」在这里赢不了「立刻见效」：屏上没变化时，人不会去想"要不要刷新"，
         // 他会以为没保存成功，然后按第二遍——第二遍同样没变化。
         //
-        // 所以：**theme 就地，其余重载**。重载后回到当前 URL（档案页或 /prefs），
+        // 所以：**主题和桌面间距就地更新，其余重载**。重载后回到当前 URL（档案页或 /prefs），
         // 落在**新**的那一档视图上，这正是"按一下就生效"。
+        if (btn && btn.name === 'desktopDensity' && payload.desktopDensity) {
+          document.body.dataset.desktopDensity = payload.desktopDensity;
+          markPressed(form, payload.desktopDensity);
+          return;
+        }
         if (btn && btn.name === 'theme' && payload.theme) {
           setPageTheme(payload.theme);
           return;
@@ -3752,6 +3757,8 @@
   function bumpCount(gid, by) {
     const bump = (n) => { n.textContent = String(Math.max(0, (Number(n.textContent) || 0) + by)); };
     for (const n of countNodes(gid)) bump(n);
+    const count = document.getElementById('g-' + gid)?.querySelector('.desk-count');
+    if (count) count.dataset.count = String(Math.max(0, Number(count.dataset.count) + by));
   }
 
   // 一个组在「挑一组」的那些名单里**该叫什么**（2026-10-22）。

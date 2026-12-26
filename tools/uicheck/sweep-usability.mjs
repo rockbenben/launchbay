@@ -72,6 +72,9 @@ try {
       Array(3).fill([false, 'visible']));
     assert.deepEqual(await run(bounds), before, `Search bounds changed at ${width}px`);
     assert.deepEqual(await run(groupBounds), groupsBefore, `Group heading or empty-state bounds changed at ${width}px`);
+    assert.equal(await run(`document.querySelector('.bookmark-header h1').offsetHeight > 1`), width === 390);
+    assert.deepEqual(await run(`[...document.querySelectorAll('[data-item="it-tiles-1-1"] .tag')]
+      .filter(t => t.offsetHeight).map(t => t.textContent)`), width === 390 ? [] : ['常用']);
     const shortcuts = await run(`[...document.querySelectorAll('.desk-poster')].map(a => a.href)`);
     assert.equal(shortcuts.length, width === 390 ? 0 : 4);
     assert.equal(new Set(shortcuts).size, shortcuts.length);
@@ -181,6 +184,12 @@ try {
   await ev(`document.getElementById('lb-prefs-open').click()`);
   await waitFor(c, `!!document.querySelector('#lb-prefs #prefs-pane-look > .prefs-row')`, 8000);
   await checkSettingsSpacing();
+  for (const density of ['comfortable', 'compact']) {
+    const option = `document.querySelector('button[name=desktopDensity][value=${density}]')`;
+    await ev(`${option}.click()`);
+    assert.equal(await waitFor(c, `${option}.getAttribute('aria-pressed') === 'true'`), true);
+    assert.equal(await run(`document.querySelector('.desk-poster').offsetHeight === 120`), density === 'compact');
+  }
   const tabs = 'form[action="/prefs/tabs"]';
   const itemLink = 'main a.card[href]';
   const currentTabs = await run(`document.querySelector('${tabs} [aria-pressed=true]').value`);

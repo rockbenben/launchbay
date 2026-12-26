@@ -167,6 +167,7 @@ func TestProfileValidate(t *testing.T) {
 		{"空 title", func(p *Profile) { p.Title = "" }},
 		{"非法 theme", func(p *Profile) { p.Theme = "pink" }},
 		{"非法 layout", func(p *Profile) { p.Layout = "topbar2" }},
+		{"非法 desktopDensity", func(p *Profile) { p.DesktopDensity = "tiny" }},
 		{"非法 view", func(p *Profile) { p.View = "tiled" }},
 	}
 	for _, tc := range cases {

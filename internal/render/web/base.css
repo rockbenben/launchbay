@@ -713,11 +713,6 @@ footer p{margin:0}
 .bookmark-header .search input{border:0;padding-inline:12px;background:transparent}
 .bookmark-header .search input:focus-visible{outline:none}
 .bookmark-header .search-go{border-radius:10px}
-.bookmark-header .search .search-clear{display:grid;place-items:center;flex:0 0 32px;align-self:stretch;
-  padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink2);box-shadow:none}
-.bookmark-header .search .search-clear:hover{color:var(--ink);background:var(--card-hi)}
-.bookmark-header .search .search-clear[hidden]{display:none}
-.bookmark-header .search:has(.search-clear) input::-webkit-search-cancel-button{display:none}
 .bookmark-header .add{white-space:nowrap}
 .bookmark-header nav{flex:0 1 auto;min-width:0;flex-wrap:wrap;gap:6px;margin-inline-start:auto}
 .bookmark-header nav>a{background:transparent;border-color:transparent;color:var(--ink2)}

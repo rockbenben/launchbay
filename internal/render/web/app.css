@@ -14,6 +14,11 @@
 .bookmark-header .link-mode[role=button]{cursor:pointer;transition:border-color .14s ease,background .14s ease,color .14s ease}
 .bookmark-header .link-mode[role=button]:hover,.bookmark-header .link-mode[role=button]:focus-visible{border-color:var(--accent);color:var(--accent);background:var(--accent-tint)}
 .bookmark-header .link-mode[role=button]:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+.bookmark-header .search .search-clear{display:grid;place-items:center;flex:0 0 32px;align-self:stretch;
+  padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink2);box-shadow:none}
+.bookmark-header .search .search-clear:hover{color:var(--ink);background:var(--card-hi)}
+.bookmark-header .search .search-clear[hidden]{display:none}
+.bookmark-header .search:has(.search-clear) input::-webkit-search-cancel-button{display:none}
 .bookmark-header .search{box-shadow:none}
 .bookmark-header .add{font-weight:600;background:var(--accent);color:var(--on-accent);border-color:var(--accent);box-shadow:none}
 .bookmark-header .add:hover{background:var(--accent);color:var(--on-accent);box-shadow:0 0 0 3px var(--accent-tint);filter:none}
@@ -480,6 +485,8 @@ html[data-restore] .card,html[data-restore] .plain,html[data-restore] .feat-card
 }
 
 /* Desktop bookmark board. Smaller screens keep the existing header and drawer. */
+.desk-count{display:none}
+@media (max-width:1100px){.prefs-row.desk-density{display:none}}
 @media (min-width:1101px){
   html:has(.bookmark-header):not([data-theme=dark]){
     --desk-paper:#f9f8f2;--desk-type:#20211d;--desk-muted:#67685e;--desk-rule:#deded4;--desk-brand:#c3371d}
@@ -528,6 +535,8 @@ html[data-restore] .card,html[data-restore] .plain,html[data-restore] .feat-card
     .desk-tabs>a{font-size:0;gap:0;padding:12px 5px}
     .bookmark-header .add{padding-inline:12px}
   }
+  body[data-default-title] .bookmark-header h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;margin:0}
+  body[data-default-title] .bookmark-header .search{margin-top:var(--search-gap,24px)}
   .bookmark-header h1{grid-area:2/1/3/-1;max-width:100%;text-align:center;font-size:42px;letter-spacing:-.04em;
     color:var(--desk-text);margin:22px 0 16px}
   .bookmark-header .search{grid-area:3/1/4/-1;width:680px;max-width:100%;margin:auto;height:61px;border-radius:36px;
@@ -620,6 +629,33 @@ html[data-restore] .card,html[data-restore] .plain,html[data-restore] .feat-card
   .desk-poster small{font-size:13px}
   .desk-poster:hover{box-shadow:var(--sh-hi)}
   .desk-poster:hover b{text-decoration:underline;text-underline-offset:4px}
+  body:not([data-profile-view=dense],[data-profile-view=wall],[data-desktop-density=comfortable]){
+    & .bookmark-header{--search-gap:17px;margin-bottom:19px}
+    & .bookmark-header .search{height:54px}
+    & .desk-poster{height:120px;display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:0 12px;padding:17px}
+    & .desk-poster .ic-box{grid-row:1/3;align-self:center;margin:0}
+    & .desk-poster :is(b,small){grid-column:2;max-width:calc(100% - 67px)}
+    & .desk-poster b{font-size:22px}
+    & .desk-poster::after{top:10px;inset-inline-end:14px;font-size:19px}
+    & .desk-poster::before{width:35%;bottom:-38%;inset-inline-end:-6%}
+    & .desk-poster:nth-child(4)::before{width:5%;inset-inline-end:9%;height:82%;bottom:-21%;font-size:10px}
+    & .desk-tools{margin:13px 0 7px}
+    & #main-content>section[data-gid]{
+      & .desk-count{display:inline}
+      & .desk-count::after{content:attr(data-count);font-size:14px;font-weight:400;opacity:.75}
+      & :is(.card,.plain){padding-block:3px;min-block-size:44px}
+    }
+    /* Leave the complete alias and tag list intact in search results. */
+    &:not([data-searching]) #main-content>section[data-gid]{
+      & .tags-row{display:none}
+      & li[data-tags]>:is(.card,.plain){position:relative;padding-inline-end:max(44px,28%)}
+      & li[data-tags]:not(:hover,:focus-within) .tags-row{
+        display:flex;position:absolute;grid-area:auto;inset-inline-end:6px;top:50%;transform:translateY(-50%);margin:0;max-width:24%;pointer-events:none}
+      & .tags-row .tag:not(.topic),& .topic~.topic{display:none}
+      & .topic{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:1px 7px;
+        color:var(--ink);background:color-mix(in srgb,var(--dot) 17%,var(--card))}
+    }
+  }
   @media (forced-colors:active){.desk-poster{border:1px solid LinkText}.desk-poster::before{display:none}}
 }
 @media (min-width:1101px){

@@ -40,7 +40,8 @@ var (
 	// ——否则这个开关在 wall/dense 与窄屏磁贴下会**开了没反应**，那正是 §8.1
 	// 「点了没反应的东西不进界面」禁掉的那种东西（用户显式选了却拿不到，
 	// 与"没选"分不开）。判据与代价见 render 那边那处注释。
-	AddrValues = []string{AddrHost, AddrFull, AddrNone}
+	AddrValues           = []string{AddrHost, AddrFull, AddrNone}
+	DesktopDensityValues = []string{"compact", "comfortable"}
 
 	// GroupLayoutValues 是**一个分组内部**条目的排法：tiles 磁贴 / list 单列 /
 	// feature 大卡（大卡那一档会被渲染层挪到页面顶部独占一块，见 LayoutFeature）。
@@ -200,6 +201,10 @@ func valueSet(vs []string) map[string]bool {
 var allowedTheme = valueSet(ThemeValues)
 var allowedLayout = valueSet(LayoutValues)
 var allowedView = valueSet(ViewValues)
+
+var allowedDesktopDensity = valueSet(DesktopDensityValues)
+
+func ValidDesktopDensity(s string) bool { return allowedDesktopDensity[s] }
 
 var allowedAddr = valueSet(AddrValues)
 
@@ -472,6 +477,9 @@ func (p *Profile) Validate() error {
 	if p.View != "" && !allowedView[p.View] {
 		return fmt.Errorf("%w: profile %q: view %q 只能是 %s（或留空）", ErrValidation, p.ID, p.View,
 			strings.Join(ViewValues, "/"))
+	}
+	if p.DesktopDensity != "" && !ValidDesktopDensity(p.DesktopDensity) {
+		return fmt.Errorf("%w: profile %q: desktopDensity %q 只能是 %s（或留空）", ErrValidation, p.ID, p.DesktopDensity, strings.Join(DesktopDensityValues, "/"))
 	}
 	// 空串放过，与 View 同一形状、同一理由（2026-10-19）：这一格比老盘晚，
 	// 判它坏档等于一次升级把全机器的档案变成坏档。空 = 没选过 = host，
