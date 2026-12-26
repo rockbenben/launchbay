@@ -72,6 +72,8 @@ try {
       Array(3).fill([false, 'visible']));
     assert.deepEqual(await run(bounds), before, `Search bounds changed at ${width}px`);
     assert.deepEqual(await run(groupBounds), groupsBefore, `Group heading or empty-state bounds changed at ${width}px`);
+    assert.equal(await waitFor(c, `document.querySelector('.gnav a[aria-current="location"]')?.hash === '#f-feat-1'`),
+      true, `Navigation should highlight the first visible feature group at ${width}px`);
     assert.equal(await run(`${groupActions}.filter(el => !el.disabled && getComputedStyle(el).visibility === 'visible').length`), actionCount);
     console.log(`PASS search and group layouts stayed stable at ${width}px`);
 

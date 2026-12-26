@@ -4091,14 +4091,7 @@
     };
     const initialHref = navLinks.find((a) => a.hash === location.hash)?.hash || navLinks[0].hash;
     setActiveNav(initialHref);
-    if (CSS.supports('scroll-target-group: auto') && CSS.supports('selector(:target-current)')) {
-      const syncCurrent = () => {
-        const current = navLinks.find((a) => a.matches(':target-current'));
-        if (current) setActiveNav(current.hash);
-      };
-      requestAnimationFrame(syncCurrent);
-      document.addEventListener('scrollend', syncCurrent);
-    } else if ('IntersectionObserver' in window) {
+    if ('IntersectionObserver' in window) {
       const targets = new Map();
       for (const a of navLinks) {
         const heading = document.getElementById(a.hash.slice(1));
