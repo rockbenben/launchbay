@@ -72,13 +72,30 @@ try {
       Array(3).fill([false, 'visible']));
     assert.deepEqual(await run(bounds), before, `Search bounds changed at ${width}px`);
     assert.deepEqual(await run(groupBounds), groupsBefore, `Group heading or empty-state bounds changed at ${width}px`);
-    assert.equal(await run(`document.querySelector('.bookmark-header h1').offsetHeight > 1`), width === 390);
+    assert.equal(await run(`document.querySelector('.bookmark-header h1').offsetHeight > 1`), false);
     assert.deepEqual(await run(`[...document.querySelectorAll('[data-item="it-tiles-1-1"] .tag')]
-      .filter(t => t.offsetHeight).map(t => t.textContent)`), width === 390 ? [] : ['常用']);
+      .filter(t => t.offsetHeight).map(t => t.textContent)`), ['常用']);
     const shortcuts = await run(`[...document.querySelectorAll('.desk-poster')].map(a => a.href)`);
-    assert.equal(shortcuts.length, width === 390 ? 0 : 4);
+    assert.equal(shortcuts.length, 4);
     assert.equal(new Set(shortcuts).size, shortcuts.length);
-    assert.equal(await run(`!!document.querySelector('.desk-tabs')`), width !== 390);
+    assert.equal(await run(`!!document.querySelector('.desk-tabs')`), true);
+    assert.equal(await run(`document.querySelectorAll('#lb-add').length`), 1);
+    assert.equal(await run(`document.querySelectorAll('#lb-prefs-open').length`), 1);
+    if (width === 390) {
+      assert.equal(await run(`document.querySelector('.desk-tabs').children[2].id`), 'lb-add');
+      assert.equal(await run(`document.querySelector('.desk-tabs').lastElementChild.id`), 'lb-prefs-open');
+      assert.equal(await run(`(() => {
+        const r = document.getElementById('lb-add').getBoundingClientRect();
+        return Math.abs(r.x + r.width / 2 - innerWidth / 2) < 1 && r.bottom <= innerHeight && r.top >= innerHeight - 90;
+      })()`), true);
+      await ev(`document.querySelector('.desk-tabs details:last-of-type summary').click()`);
+      assert.equal(await waitFor(c, `!!document.querySelector('.desk-tabs [open] button')`), true);
+      await ev(`[...document.querySelectorAll('.desk-tabs [open] button')].find(b => b.textContent === '# 常用').click()`);
+      assert.equal(await run(`document.querySelector('header input[name=q]').value`), '常用');
+      await ev(`document.querySelector('header .search-clear').click()`);
+    } else {
+      assert.equal(await run(`document.getElementById('lb-add').parentElement.className`), 'bookmark-header');
+    }
     assert.equal(await waitFor(c, `document.querySelector('.gnav a[aria-current="location"]')?.hash === '#f-feat-1'`),
       true, `Navigation should highlight the first visible feature group at ${width}px`);
     assert.equal(await run(`${groupActions}.filter(el => !el.disabled && getComputedStyle(el).visibility === 'visible').length`), actionCount);
@@ -435,6 +452,11 @@ try {
   await ev(`document.getElementById('lb-prefs-open').click()`);
   await waitFor(c, `!!document.querySelector('#lb-prefs #prefs-pane-look > .prefs-row')`, 8000);
   await screenshot('settings-mobile');
+  for (const [spacing, columns] of [['comfortable', 1], ['compact', 2]]) {
+    await ev(`document.querySelector('#lb-prefs [name=desktopDensity][value=${spacing}]').click()`);
+    assert.equal(await waitFor(c, `document.body.dataset.desktopDensity === '${spacing}'`), true);
+    assert.equal(await run(`getComputedStyle(document.querySelector('section[data-gid] .tiles')).gridTemplateColumns.split(' ').length`), columns);
+  }
   const settings = await run(`(() => {
     const dialog = document.getElementById('lb-prefs');
     const panes = dialog.querySelector('.prefs-panes');

@@ -146,7 +146,7 @@ type Profile struct {
 	// 于是"没选过"与"选了默认"在盘上成了两件事。与它相反的写法在本项目里只有
 	// 条目那几个可选内容格（icon/desc/accent），那几格空着是真的没有内容。
 	AddrLevel string `json:"addrLevel"`
-	// DesktopDensity 只影响桌面端。旧档案未设置时等同 compact。
+	// DesktopDensity 是分组视图的间距，沿用原字段名以兼容已有档案和备份。空值等同 compact。
 	DesktopDensity string `json:"desktopDensity"`
 	// PageTitle 是**这一页叫什么**（顶栏那行大字与浏览器标签页的前半），
 	// 与上面的 Title（**这是谁的那一份**）是两件事：一家人共用一台机器时，

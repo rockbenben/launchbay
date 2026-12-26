@@ -375,22 +375,13 @@
       searchInput.removeAttribute('aria-activedescendant');
       if (suggestions.isConnected) searchInput.setAttribute('aria-expanded', 'false');
     };
-    const syncSuggestions = () => {
-      if (serverFiltered) return;
-      closeSuggestions();
-      if (desktop.matches) {
-        searchForm.append(suggestions);
-        searchInput.setAttribute('role', 'combobox');
-        searchInput.setAttribute('aria-controls', suggestions.id);
-        searchInput.setAttribute('aria-autocomplete', 'list');
-        searchInput.setAttribute('aria-expanded', 'false');
-      } else {
-        suggestions.remove();
-        for (const attr of ['role', 'aria-controls', 'aria-autocomplete', 'aria-expanded']) searchInput.removeAttribute(attr);
-      }
-    };
-    syncSuggestions();
-    desktop.addEventListener('change', syncSuggestions);
+    if (!serverFiltered) {
+      searchForm.append(suggestions);
+      searchInput.setAttribute('role', 'combobox');
+      searchInput.setAttribute('aria-controls', suggestions.id);
+      searchInput.setAttribute('aria-autocomplete', 'list');
+      searchInput.setAttribute('aria-expanded', 'false');
+    }
     const showSuggestions = () => {
       if (!suggestions.isConnected) return;
       closeSuggestions();
@@ -3138,16 +3129,12 @@
   }
 
   // Shortcuts point back to ordinary rows. Featured groups already have large cards.
-  const desktopPosters = el('div', { class: 'desk-posters' });
-  function renderDesktopPosters() {
-    if (!desktop.matches) {
-      desktopPosters.remove();
-      return;
-    }
+  const posters = el('div', { class: 'desk-posters' });
+  function renderPosters() {
     const main = $('#main-content');
     const rows = [...main.querySelectorAll('section[data-gid] li[data-item]')].filter(row => row.querySelector('a.card[href]'));
     if (!rows.length) {
-      desktopPosters.remove();
+      posters.remove();
       return;
     }
     const picked = new Set(frequentBookmarkRows(rows, 4));
@@ -3163,7 +3150,7 @@
       if (picked.size === 4) break;
       picked.add(row);
     }
-    desktopPosters.replaceChildren(...[...picked].map(row => {
+    posters.replaceChildren(...[...picked].map(row => {
       const source = row.querySelector('a.card');
       const link = source.cloneNode(false);
       link.className = 'desk-poster';
@@ -3177,35 +3164,29 @@
       link.addEventListener('auxclick', e => { if (e.button === 1) recordBookmarkOpen(row); });
       return link;
     }));
-    if (!desktopPosters.isConnected) main.prepend(desktopPosters);
+    if (!posters.isConnected) main.prepend(posters);
   }
   if (!$('.hits') && !body.matches('[data-profile-view=wall],[data-profile-view=dense]')) {
-    const observer = new MutationObserver(renderDesktopPosters);
-    const syncPosters = () => {
-      observer.disconnect();
-      if (desktop.matches) {
-        for (const section of document.querySelectorAll('main section[data-gid]')) {
-          observer.observe(section, { childList: true, subtree: true, attributeFilter: ['href', 'target', 'rel'] });
-        }
-      }
-      renderDesktopPosters();
-    };
-    desktop.addEventListener('change', syncPosters);
-    syncPosters();
+    const observer = new MutationObserver(renderPosters);
+    for (const section of document.querySelectorAll('main section[data-gid]')) {
+      observer.observe(section, { childList: true, subtree: true, attributeFilter: ['href', 'target', 'rel'] });
+    }
+    renderPosters();
   }
 
-  // The desktop shortcuts and menus use the same rendered rows as search and editing.
-  function desktopNavigation() {
+  // Both widths share the same links, menus and event handlers.
+  function bookmarkNavigation() {
     const header = $('.bookmark-header');
     const brand = el('a', { class: 'desk-brand', href: '/', text: 'Launchbay' });
-    const tabs = el('div', { class: 'desk-tabs' }, [
+    const tabs = el('div', { class: 'desk-tabs', role: 'navigation', 'aria-label': T('app.desk.home') }, [
       el('a', { href: '/', text: T('app.desk.home'), title: T('app.desk.home') }),
     ]);
     const tools = el('div', { class: 'desk-tools' });
     const main = $('#main-content');
     const firstGroup = main.querySelector('section[data-gid]') || main.querySelector('.feat');
-    const placeholder = searchInput.placeholder;
-    const addLabel = openBtn.textContent;
+    const prefs = $('#lb-prefs-open');
+    const side = sideNav?.closest('.side');
+    const home = tabs.firstElementChild;
     const close = () => {
       for (const menu of tabs.querySelectorAll('details[open]')) menu.open = false;
     };
@@ -3236,18 +3217,20 @@
     menu(T('app.tags.label'), T('app.desk.noTags'), (panel, rows) => {
       const tags = new Set(rows.flatMap(row => row.dataset.tags?.split('\n') || []));
       for (const tag of tags) {
+        if (!tag) continue;
         panel.append(el('button', { type: 'button', text: '# ' + tag, on: { click: () => {
           close();
           searchInput.value = tag;
           if ($('.hits')) searchForm.requestSubmit();
           else {
-            searchInput.focus();
+            if (desktop.matches) searchInput.focus();
+            else searchForm.scrollIntoView({ block: 'start' });
             searchInput.dispatchEvent(new Event('input'));
           }
         } } }));
       }
     });
-    const dismiss = e => { if (!tabs.contains(e.target)) close(); };
+    const dismiss = e => { if (!tabs.contains(e.target) || !e.target.closest('details')) close(); };
     tabs.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
@@ -3263,35 +3246,60 @@
           toggle.setAttribute('aria-expanded', String(expanded));
           if (expanded) sideNav.closest('details').open = true;
         });
+        sideNav.addEventListener('click', e => {
+          if (!desktop.matches && e.target.closest('a')) toggle.setAttribute('aria-expanded', 'false');
+        });
         tools.append(toggle);
       } else tools.append(el('b', { text: title }));
       tools.append(el('button', { type: 'button', text: T('app.desk.organize'),
         on: { click: () => prefsOpen('groups') } }));
       tools.append(el('button', { type: 'button', text: T('app.group.new'), on: { click: newGroup } }));
     }
+    header.prepend(brand, tabs);
+    if (tools.childElementCount) firstGroup.before(tools);
+    searchInput.placeholder = T('app.desk.search');
+    document.addEventListener('click', dismiss);
+    document.addEventListener('focusin', dismiss);
+
+    const icon = d => {
+      const svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('class', 'mobile-icon');
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', d);
+      svg.append(path);
+      return svg;
+    };
+    const [recent, tags] = tabs.querySelectorAll('summary');
+    tools.children[1]?.prepend(icon('M3 7h5m4 0h9M3 17h9m4 0h5M8 4h4v6H8zM12 14h4v6h-4z'));
+    recent.prepend(icon('M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2'));
+    tags.prepend(icon('M3 4h9l9 9-8 8-10-10Z M8 8h.01'));
+    const settingsIcon = icon('M10 3h4l.6 2.2 2 .9 2.1-1.1 2.1 3.5-1.7 1.7v3.6l1.7 1.7-2.1 3.5-2.1-1.1-2 .9L14 21h-4l-.6-2.2-2-.9L5.3 19l-2.1-3.5 1.7-1.7v-3.6L3.2 8.5 5.3 5l2.1 1.1 2-.9Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0');
     const sync = () => {
+      close();
       if (desktop.matches) {
-        header.prepend(brand, tabs);
-        if (tools.childElementCount) firstGroup.before(tools);
-        searchInput.placeholder = T('app.desk.search');
+        home.textContent = T('app.desk.home');
         openBtn.textContent = '＋ ' + T('app.sheetTitle');
-        document.addEventListener('click', dismiss);
-        document.addEventListener('focusin', dismiss);
-      } else if (tabs.isConnected) {
-        close();
-        brand.remove();
-        tabs.remove();
-        tools.remove();
-        searchInput.placeholder = placeholder;
-        openBtn.textContent = addLabel;
-        document.removeEventListener('click', dismiss);
-        document.removeEventListener('focusin', dismiss);
+        openBtn.removeAttribute('aria-label');
+        header.querySelector('nav').before(openBtn);
+        settingsIcon.remove();
+        $('#lb-theme-quick').before(prefs);
+        if (side && tools.isConnected) main.before(side);
+      } else {
+        home.replaceChildren(icon('M5 4q0-1 1-1h12q1 0 1 1v17l-7-5-7 5Z'), T('app.nav.bookmarks'));
+        openBtn.setAttribute('aria-label', T('app.sheetTitle'));
+        openBtn.replaceChildren(icon('M5 12h14M12 5v14'));
+        tags.parentElement.before(openBtn);
+        prefs.prepend(settingsIcon);
+        tabs.append(prefs);
+        if (side && tools.isConnected) tools.after(side);
       }
     };
     desktop.addEventListener('change', sync);
     sync();
   }
-  desktopNavigation();
+  bookmarkNavigation();
 
   let cmdkHits = [], cmdkSel = 0;
   function cmdkOpen() {
@@ -4367,6 +4375,7 @@
     const n = multi.picked.size;
     multiBtn.setAttribute('aria-pressed', String(multi.on));
     bar.hidden = !multi.on;
+    posters.inert = multi.on;
     if (!multi.on) return;
     bar.replaceChildren();
     const mk = (label, fn, cls) => bar.append(el('button', { type: 'button', class: cls ? 'fld ' + cls : 'fld', text: label, on: { click: fn } }));

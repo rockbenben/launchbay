@@ -91,7 +91,7 @@
         }
       }
     },
-    "/app.b33f9d826e41.js": {
+    "/app.e233d9d48e44.js": {
       "get": {
         "summary": "⑤ 的应用脚本（内容指纹命名，immutable）",
         "x-credential": "none",
@@ -116,7 +116,7 @@
         }
       }
     },
-    "/app.4dd4957bb829.css": {
+    "/app.f401578cf9f4.css": {
       "get": {
         "summary": "⑤/⑥ 的交互样式（内容指纹命名，immutable）",
         "x-credential": "none",
@@ -382,7 +382,7 @@
             "sessionCookie": []
           }
         ],
-        "description": "浏览器表单通路，AI 不走这条。体是 application/x-www-form-urlencoded：theme ∈ auto|dark|light、layout ∈ sidebar|topbar、view ∈ groups|wall|dense、desktopDensity ∈ compact|comfortable、addrLevel ∈ host|full|none、title（页面名，无枚举、≤60 字，空串 = 清除）、language ∈ |zh|zh_TW|en|ar|bn|de|es|fr|hi|id|it|ja|ko|pt_BR|ru|th|tr|vi（空串 = 跟随站级默认）、linkMode ∈ auto|lan|wan，八个至少给一个，值集与 model 的校验同源（不在 httpapi 里再抄一份枚举）。改的永远是 lb_profile 当前档案——管理员同时登着自己那份时按主题，改的也是自己那份的偏好。成功 303 回 /；不产生 rev、不写历史行，与改自己 PIN 同类。\n\n权限类拒绝（没带会话、令牌打这条路）也答 303 回 /，不吐 401/403 页面：这条路只由页面表单走进来，没人在消费一段 JSON 错误。形状错才走 JSON 外壳：一个字段都不给、值不在枚举里、同名多值 → 422，errors 点名是哪个字段；profile.json 读不了 → 503（detail 点名文件与位置）。读档分诊与 PIN 端点是同一条：档案已不存在回 404、真 I/O 故障回 500。\n\n2026-10-12 多了 title 这一格（页面名），2026-10-13 多了 view 这一格（整页排法：groups = 一组一节，wall = 全局视图，dense = 密集视图），2026-10-20 多了 language 这一格（这一份自己的界面语言：空串 = 跟随站级默认，管理员在管理页设的那一个）。一个字段都不给才 422；给了 view 而没给 theme/layout 是合法的一半。**view 不吃空串**：清回默认要送 groups，而盘上\"没有这个键\"是升级前那份档案的形状，读侧照旧合法。\n\n**唯一发出这些字段的界面是台面面板**（`GET /prefs` 那张独立页与档案页里页内嵌的浮层，同一个 define）：六件事此前是顶栏六颗散着的控件，2026-10-13 收进一屏，于是**界面形状也统一了**——排法三颗、档案形态两颗、主题三颗、第二行三颗，**每一颗都是标签稳定的 pressed 单选钮**（`aria-pressed`），不再有\"主题是一颗说\"当前是哪一档\"的循环键。`layout` 这一格在 2026-10-13 之前没有任何入口（只有 CSS 与模板属性，改它只能手改 profile.json）。面板上发这些字段的是**八张独立的表单**（页面名字/排列方式/第二行/分组列表的位置/主题/桌面信息密度/界面语言/书签地址模式），一次按一下只改一件事，所以没有\"提交\"这一步，也就没有\"忘了提交\"。\n\nlinkMode ∈ auto|lan|wan 为第七格；当前浏览器对本档案的选择优先，无选择时沿用档案默认值。自动按访问 Host 判断。X-LB-Link-Mode 只在档案首页返回当前 lan/wan 模式，复制和两路搜索只使用生效地址。",
+        "description": "浏览器表单通路，AI 不走这条。体是 application/x-www-form-urlencoded：theme ∈ auto|dark|light、layout ∈ sidebar|topbar、view ∈ groups|wall|dense、desktopDensity ∈ compact|comfortable、addrLevel ∈ host|full|none、title（页面名，无枚举、≤60 字，空串 = 清除）、language ∈ |zh|zh_TW|en|ar|bn|de|es|fr|hi|id|it|ja|ko|pt_BR|ru|th|tr|vi（空串 = 跟随站级默认）、linkMode ∈ auto|lan|wan，八个至少给一个，值集与 model 的校验同源（不在 httpapi 里再抄一份枚举）。改的永远是 lb_profile 当前档案——管理员同时登着自己那份时按主题，改的也是自己那份的偏好。成功 303 回 /；不产生 rev、不写历史行，与改自己 PIN 同类。\n\n权限类拒绝（没带会话、令牌打这条路）也答 303 回 /，不吐 401/403 页面：这条路只由页面表单走进来，没人在消费一段 JSON 错误。形状错才走 JSON 外壳：一个字段都不给、值不在枚举里、同名多值 → 422，errors 点名是哪个字段；profile.json 读不了 → 503（detail 点名文件与位置）。读档分诊与 PIN 端点是同一条：档案已不存在回 404、真 I/O 故障回 500。\n\n2026-10-12 多了 title 这一格（页面名），2026-10-13 多了 view 这一格（整页排法：groups = 一组一节，wall = 全局视图，dense = 密集视图），2026-10-20 多了 language 这一格（这一份自己的界面语言：空串 = 跟随站级默认，管理员在管理页设的那一个）。一个字段都不给才 422；给了 view 而没给 theme/layout 是合法的一半。**view 不吃空串**：清回默认要送 groups，而盘上\"没有这个键\"是升级前那份档案的形状，读侧照旧合法。\n\n**唯一发出这些字段的界面是台面面板**（`GET /prefs` 那张独立页与档案页里页内嵌的浮层，同一个 define）：六件事此前是顶栏六颗散着的控件，2026-10-13 收进一屏，于是**界面形状也统一了**——排法三颗、档案形态两颗、主题三颗、第二行三颗，**每一颗都是标签稳定的 pressed 单选钮**（`aria-pressed`），不再有\"主题是一颗说\"当前是哪一档\"的循环键。`layout` 这一格在 2026-10-13 之前没有任何入口（只有 CSS 与模板属性，改它只能手改 profile.json）。面板上发这些字段的是**八张独立的表单**（页面名字/排列方式/第二行/分组列表的位置/主题/分组视图信息密度/界面语言/书签地址模式），一次按一下只改一件事，所以没有\"提交\"这一步，也就没有\"忘了提交\"。\n\nlinkMode ∈ auto|lan|wan 为第七格；当前浏览器对本档案的选择优先，无选择时沿用档案默认值。自动按访问 Host 判断。X-LB-Link-Mode 只在档案首页返回当前 lan/wan 模式，复制和两路搜索只使用生效地址。",
         "requestBody": {
           "required": true,
           "content": {
@@ -421,7 +421,7 @@
                       "compact",
                       "comfortable"
                     ],
-                    "description": "桌面端信息密度。compact 为默认紧凑布局，comfortable 为舒展布局。手机端不受影响。"
+                    "description": "分组视图的信息密度。compact 为默认紧凑布局，comfortable 为舒展布局，手机端与桌面端共用。"
                   },
                   "addrLevel": {
                     "type": "string",
