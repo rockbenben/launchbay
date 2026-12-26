@@ -657,5 +657,12 @@
   "app.theme.toggle": "Açık veya koyu temaya geç",
   "app.group.addHere": "\"%s\" grubuna yer imi ekle",
   "app.multi.pick": "\"%s\" öğesini seç",
-  "app.search.clear": "Filtreyi temizle"
+  "app.search.clear": "Filtreyi temizle",
+  "app.desk.home": "Yer işaretlerim",
+  "app.desk.recent": "Son açılanlar",
+  "app.desk.groups": "Tüm gruplar",
+  "app.desk.search": "Ada, URL’ye veya etikete göre ara",
+  "app.desk.organize": "Düzenle",
+  "app.desk.noRecent": "Son zamanlarda açılan yer işareti yok",
+  "app.desk.noTags": "Henüz etiket yok"
 }

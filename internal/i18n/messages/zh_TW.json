@@ -657,5 +657,12 @@
   "app.theme.toggle": "切換淺色或深色主題",
   "app.group.addHere": "向「%s」新增書籤",
   "app.multi.pick": "選擇「%s」",
-  "app.search.clear": "清除篩選"
+  "app.search.clear": "清除篩選",
+  "app.desk.home": "我的書籤",
+  "app.desk.recent": "最近瀏覽",
+  "app.desk.groups": "全部分組",
+  "app.desk.search": "搜尋名稱、網址或標籤",
+  "app.desk.organize": "整理",
+  "app.desk.noRecent": "還沒有最近瀏覽的書籤",
+  "app.desk.noTags": "還沒有標籤"
 }

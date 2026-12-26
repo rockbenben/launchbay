@@ -657,5 +657,12 @@
   "app.theme.toggle": "Basculer entre le thème clair et sombre",
   "app.group.addHere": "Ajouter un favori à « %s »",
   "app.multi.pick": "Sélectionner « %s »",
-  "app.search.clear": "Effacer le filtre"
+  "app.search.clear": "Effacer le filtre",
+  "app.desk.home": "Mes favoris",
+  "app.desk.recent": "Récents",
+  "app.desk.groups": "Tous les groupes",
+  "app.desk.search": "Rechercher par nom, URL ou balise",
+  "app.desk.organize": "Organiser",
+  "app.desk.noRecent": "Aucun favori ouvert récemment",
+  "app.desk.noTags": "Aucune balise pour le moment"
 }

@@ -72,6 +72,10 @@ try {
       Array(3).fill([false, 'visible']));
     assert.deepEqual(await run(bounds), before, `Search bounds changed at ${width}px`);
     assert.deepEqual(await run(groupBounds), groupsBefore, `Group heading or empty-state bounds changed at ${width}px`);
+    const shortcuts = await run(`[...document.querySelectorAll('.desk-poster')].map(a => a.href)`);
+    assert.equal(shortcuts.length, width === 390 ? 0 : 4);
+    assert.equal(new Set(shortcuts).size, shortcuts.length);
+    assert.equal(await run(`!!document.querySelector('.desk-tabs')`), width !== 390);
     assert.equal(await waitFor(c, `document.querySelector('.gnav a[aria-current="location"]')?.hash === '#f-feat-1'`),
       true, `Navigation should highlight the first visible feature group at ${width}px`);
     assert.equal(await run(`${groupActions}.filter(el => !el.disabled && getComputedStyle(el).visibility === 'visible').length`), actionCount);
@@ -105,7 +109,11 @@ try {
   `);
   assert.deepEqual(await search('browser-configuration'), ['it-feat-1-ext']);
   assert.deepEqual(await search('chrome://settings'), ['it-feat-1-ext']);
+  assert.equal(await run(`document.getElementById('lb-suggestions').hidden`), true);
   assert.equal((await search('大卡组')).length, 4);
+  assert.equal(await run(`document.querySelectorAll('#lb-suggestions [role=option]').length`), 3);
+  await ev(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown', bubbles:true}))`);
+  assert.equal(await run(`document.getElementById(document.activeElement.getAttribute('aria-activedescendant')).querySelector('b').textContent`), '辛');
   assert.equal(await ev(`
     const input = document.activeElement;
     const accepted = input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape',
@@ -140,6 +148,8 @@ try {
   assert.equal(await run(`document.getElementById('lb-group').value`), 'list-1');
   await ev(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));`);
   assert.equal(await run(`document.getElementById('lb-sheet').hidden && document.activeElement.matches('${groupAdd}')`), true);
+  await ev(`document.querySelector('.desk-tools button[aria-expanded]').click()`);
+  assert.equal(await run(`document.querySelector('.gnav a[href="#f-feat-1"]').getClientRects().length`), 1);
   await ev(`document.querySelector('.gnav a[href="#f-feat-1"]').click()`);
   await waitFor(c, `document.querySelector('.gnav a[href="#f-feat-1"]').getAttribute('aria-current') === 'location'`, 8000);
   assert.equal(await run(`document.activeElement.id`), 'f-feat-1');
@@ -186,6 +196,7 @@ try {
   await ev(`${selectTabs(nextTabs)}.click()`);
   assert.equal(await waitFor(c, `${selectTabs(nextTabs)}.getAttribute('aria-pressed') === 'true'`), true);
   assert.equal(await run(`document.querySelector('${itemLink}').target`), nextTabs === '1' ? '_blank' : '');
+  assert.equal(await run(`document.querySelector('.desk-poster').target`), nextTabs === '1' ? '_blank' : '');
   await ev(`${selectTabs(currentTabs)}.click()`);
   assert.equal(await waitFor(c, `${selectTabs(currentTabs)}.getAttribute('aria-pressed') === 'true'`), true);
   console.log('PASS bookmark tab settings update links only after saving');

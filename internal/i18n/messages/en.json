@@ -657,5 +657,12 @@
   "app.theme.toggle": "Switch light or dark theme",
   "app.group.addHere": "Add bookmark to \"%s\"",
   "app.multi.pick": "Select \"%s\"",
-  "app.search.clear": "Clear filter"
+  "app.search.clear": "Clear filter",
+  "app.desk.home": "My bookmarks",
+  "app.desk.recent": "Recently opened",
+  "app.desk.groups": "All groups",
+  "app.desk.search": "Search by name, URL or tag",
+  "app.desk.organize": "Organize",
+  "app.desk.noRecent": "No recently opened bookmarks",
+  "app.desk.noTags": "No tags yet"
 }

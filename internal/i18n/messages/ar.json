@@ -657,5 +657,12 @@
   "app.theme.toggle": "تبديل المظهر الفاتح أو الداكن",
   "app.group.addHere": "إضافة إشارة مرجعية إلى «%s»",
   "app.multi.pick": "تحديد «%s»",
-  "app.search.clear": "مسح التصفية"
+  "app.search.clear": "مسح التصفية",
+  "app.desk.home": "الإشارات المرجعية الخاصة بي",
+  "app.desk.recent": "فُتحت مؤخرًا",
+  "app.desk.groups": "كل المجموعات",
+  "app.desk.search": "البحث بالاسم أو الرابط أو العلامة",
+  "app.desk.organize": "تنظيم",
+  "app.desk.noRecent": "لا توجد إشارات مرجعية فُتحت مؤخرًا",
+  "app.desk.noTags": "لا توجد علامات بعد"
 }

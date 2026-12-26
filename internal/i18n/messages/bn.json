@@ -657,5 +657,12 @@
   "app.theme.toggle": "হালকা বা গাঢ় থিম পরিবর্তন করুন",
   "app.group.addHere": "\"%s\"-এ বুকমার্ক যোগ করুন",
   "app.multi.pick": "\"%s\" নির্বাচন করুন",
-  "app.search.clear": "ফিল্টার মুছুন"
+  "app.search.clear": "ফিল্টার মুছুন",
+  "app.desk.home": "আমার বুকমার্ক",
+  "app.desk.recent": "সম্প্রতি খোলা",
+  "app.desk.groups": "সব গ্রুপ",
+  "app.desk.search": "নাম, URL বা ট্যাগ দিয়ে খুঁজুন",
+  "app.desk.organize": "সাজান",
+  "app.desk.noRecent": "সম্প্রতি কোনো বুকমার্ক খোলা হয়নি",
+  "app.desk.noTags": "এখনও কোনো ট্যাগ নেই"
 }

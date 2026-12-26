@@ -657,5 +657,12 @@
   "app.theme.toggle": "Alternar tema claro ou escuro",
   "app.group.addHere": "Adicionar marcador em \"%s\"",
   "app.multi.pick": "Selecionar \"%s\"",
-  "app.search.clear": "Limpar filtro"
+  "app.search.clear": "Limpar filtro",
+  "app.desk.home": "Meus favoritos",
+  "app.desk.recent": "Recentes",
+  "app.desk.groups": "Todos os grupos",
+  "app.desk.search": "Pesquisar por nome, URL ou etiqueta",
+  "app.desk.organize": "Organizar",
+  "app.desk.noRecent": "Nenhum favorito aberto recentemente",
+  "app.desk.noTags": "Ainda não há etiquetas"
 }

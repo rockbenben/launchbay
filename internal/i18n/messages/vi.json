@@ -657,5 +657,12 @@
   "app.theme.toggle": "Chuyển giao diện sáng hoặc tối",
   "app.group.addHere": "Thêm dấu trang vào \"%s\"",
   "app.multi.pick": "Chọn \"%s\"",
-  "app.search.clear": "Xóa bộ lọc"
+  "app.search.clear": "Xóa bộ lọc",
+  "app.desk.home": "Dấu trang của tôi",
+  "app.desk.recent": "Đã mở gần đây",
+  "app.desk.groups": "Tất cả nhóm",
+  "app.desk.search": "Tìm theo tên, URL hoặc thẻ",
+  "app.desk.organize": "Sắp xếp",
+  "app.desk.noRecent": "Không có dấu trang nào được mở gần đây",
+  "app.desk.noTags": "Chưa có thẻ"
 }

@@ -657,5 +657,12 @@
   "app.theme.toggle": "हल्की या गहरी थीम बदलें",
   "app.group.addHere": "\"%s\" में बुकमार्क जोड़ें",
   "app.multi.pick": "\"%s\" चुनें",
-  "app.search.clear": "फ़िल्टर साफ़ करें"
+  "app.search.clear": "फ़िल्टर साफ़ करें",
+  "app.desk.home": "मेरे बुकमार्क्स",
+  "app.desk.recent": "हाल में खोले गए",
+  "app.desk.groups": "सभी समूह",
+  "app.desk.search": "नाम, URL या टैग से खोजें",
+  "app.desk.organize": "व्यवस्थित करें",
+  "app.desk.noRecent": "हाल में कोई बुकमार्क नहीं खोला गया",
+  "app.desk.noTags": "अभी कोई टैग नहीं है"
 }

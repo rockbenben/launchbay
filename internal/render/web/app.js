@@ -348,6 +348,7 @@
   const openBtn = $('#lb-add');
   openBtn.title = T('app.addTitle');
   openBtn.addEventListener('click', () => openSheet(true));
+  const desktop = matchMedia('(min-width:1101px)');
   const searchForm = $('header .search');
   const searchInput = searchForm?.querySelector('input[type=search]');
   if (searchInput) {
@@ -363,6 +364,60 @@
       searchInput.after(clearLive);
       main.append(noMatchBox);
     }
+    const suggestions = el('ul', {
+      id: 'lb-suggestions', role: 'listbox', hidden: true,
+      'aria-label': searchInput.getAttribute('aria-label'),
+      on: { mousedown: (e) => e.preventDefault() },
+    });
+    const closeSuggestions = () => {
+      suggestions.hidden = true;
+      suggestions.replaceChildren();
+      searchInput.removeAttribute('aria-activedescendant');
+      if (suggestions.isConnected) searchInput.setAttribute('aria-expanded', 'false');
+    };
+    const syncSuggestions = () => {
+      if (serverFiltered) return;
+      closeSuggestions();
+      if (desktop.matches) {
+        searchForm.append(suggestions);
+        searchInput.setAttribute('role', 'combobox');
+        searchInput.setAttribute('aria-controls', suggestions.id);
+        searchInput.setAttribute('aria-autocomplete', 'list');
+        searchInput.setAttribute('aria-expanded', 'false');
+      } else {
+        suggestions.remove();
+        for (const attr of ['role', 'aria-controls', 'aria-autocomplete', 'aria-expanded']) searchInput.removeAttribute(attr);
+      }
+    };
+    syncSuggestions();
+    desktop.addEventListener('change', syncSuggestions);
+    const showSuggestions = () => {
+      if (!suggestions.isConnected) return;
+      closeSuggestions();
+      if (!searchInput.value.trim() || document.activeElement !== searchInput) return;
+      // External addresses stay in the filtered page with their existing copy controls.
+      for (const li of main.querySelectorAll('li[data-item]:not([hidden])')) {
+        const link = li.querySelector('a[href]');
+        if (!link) continue;
+        const option = el('li', {
+          role: 'option', id: 'lb-result-' + suggestions.children.length, 'aria-selected': 'false',
+          on: { click: () => { closeSuggestions(); link.click(); } },
+        }, [
+          link.querySelector('.ic-box').cloneNode(true),
+          el('span', {}, [
+            el('b', { text: link.querySelector('b').textContent }),
+            el('small', { text: link.host }),
+          ]),
+          el('small', { text: groupName(groupOf(li)) }),
+        ]);
+        suggestions.append(option);
+        if (suggestions.children.length === 6) break;
+      }
+      suggestions.hidden = !suggestions.children.length;
+      searchInput.setAttribute('aria-expanded', String(!suggestions.hidden));
+    };
+    searchInput.addEventListener('focus', showSuggestions);
+    searchInput.addEventListener('blur', closeSuggestions);
     const runLiveFilter = () => {
       if (serverFiltered) return;
       const raw = searchInput.value.trim();
@@ -393,6 +448,7 @@
       const emptyMessage = q && shown === 0 ? T('profile.nomatch', raw) : '';
       noMatchBox.hidden = !emptyMessage;
       if (status.textContent !== emptyMessage) status.textContent = emptyMessage;
+      showSuggestions();
     };
     clearLive?.addEventListener('click', () => {
       searchInput.value = '';
@@ -401,6 +457,25 @@
     });
     searchInput.addEventListener('input', runLiveFilter);
     searchInput.addEventListener('keydown', (e) => {
+      if (!suggestions.hidden && !composing(e)) {
+        const selected = suggestions.querySelector('[aria-selected=true]');
+        if (e.key === 'Enter' && selected) {
+          e.preventDefault();
+          selected.click();
+          return;
+        }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          const next = e.key === 'ArrowDown'
+            ? selected?.nextElementSibling || suggestions.firstElementChild
+            : selected?.previousElementSibling || suggestions.lastElementChild;
+          selected?.setAttribute('aria-selected', 'false');
+          next.setAttribute('aria-selected', 'true');
+          searchInput.setAttribute('aria-activedescendant', next.id);
+          next.scrollIntoView({ block: 'nearest' });
+          return;
+        }
+      }
       if (e.key === 'Escape' && !composing(e) && searchInput.value) {
         e.preventDefault();
         e.stopPropagation();
@@ -516,14 +591,15 @@
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLinkMode(); }
     });
   }
+  async function newGroup() {
+    await prefsOpen('groups');
+    $('#lb-prefs .prefs-group-add')?.focus();
+  }
   const sideNav = $('.side .gnav');
   if (sideNav && $('#lb-prefs')) {
     sideNav.append(el('button', {
       type: 'button', class: 'side-new-group', text: T('app.group.new'),
-      on: { click: async () => {
-        await prefsOpen('groups');
-        $('#lb-prefs .prefs-group-add')?.focus();
-      } },
+      on: { click: newGroup },
     }));
   }
   // Keep touch dialogs inside the visible area when the keyboard opens.
@@ -3042,7 +3118,7 @@
     catch { /* Storage policy must never block link navigation. */ }
   }
 
-  function frequentBookmarkRows(rows) {
+  function frequentBookmarkRows(rows, limit = frequentBookmarkLimit) {
     const records = readBookmarkOpens();
     const oldest = Date.now() - frequentBookmarkWindow;
     const eligible = [];
@@ -3053,8 +3129,164 @@
       }
     }
     eligible.sort((a, b) => b.count - a.count || b.lastAt - a.lastAt);
-    return eligible.slice(0, frequentBookmarkLimit).map(({ row }) => row);
+    return eligible.slice(0, limit).map(({ row }) => row);
   }
+
+  // Shortcuts point back to ordinary rows. Featured groups already have large cards.
+  const desktopPosters = el('div', { class: 'desk-posters' });
+  function renderDesktopPosters() {
+    if (!desktop.matches) {
+      desktopPosters.remove();
+      return;
+    }
+    const main = $('#main-content');
+    const rows = [...main.querySelectorAll('section[data-gid] li[data-item]')].filter(row => row.querySelector('a.card[href]'));
+    if (!rows.length) {
+      desktopPosters.remove();
+      return;
+    }
+    const picked = new Set(frequentBookmarkRows(rows, 4));
+    const groups = new Set([...picked].map(row => row.closest('[data-gid]')));
+    for (const row of rows) {
+      if (picked.size === 4) break;
+      const group = row.closest('[data-gid]');
+      if (groups.has(group)) continue;
+      groups.add(group);
+      picked.add(row);
+    }
+    for (const row of rows) {
+      if (picked.size === 4) break;
+      picked.add(row);
+    }
+    desktopPosters.replaceChildren(...[...picked].map(row => {
+      const source = row.querySelector('a.card');
+      const link = source.cloneNode(false);
+      link.className = 'desk-poster';
+      const name = source.querySelector('b').textContent;
+      link.title = name;
+      link.append(source.querySelector('.ic-box').cloneNode(true), el('b', { text: name }));
+      if (body.dataset.addrLevel !== 'none') {
+        link.append(el('small', { text: body.dataset.addrLevel === 'full' ? source.href : source.hostname || source.protocol }));
+      }
+      link.addEventListener('click', e => { if (e.button === 0) recordBookmarkOpen(row); });
+      link.addEventListener('auxclick', e => { if (e.button === 1) recordBookmarkOpen(row); });
+      return link;
+    }));
+    if (!desktopPosters.isConnected) main.prepend(desktopPosters);
+  }
+  if (!$('.hits') && !body.matches('[data-profile-view=wall],[data-profile-view=dense]')) {
+    const observer = new MutationObserver(renderDesktopPosters);
+    const syncPosters = () => {
+      observer.disconnect();
+      if (desktop.matches) {
+        for (const section of document.querySelectorAll('main section[data-gid]')) {
+          observer.observe(section, { childList: true, subtree: true, attributeFilter: ['href', 'target', 'rel'] });
+        }
+      }
+      renderDesktopPosters();
+    };
+    desktop.addEventListener('change', syncPosters);
+    syncPosters();
+  }
+
+  // The desktop shortcuts and menus use the same rendered rows as search and editing.
+  function desktopNavigation() {
+    const header = $('.bookmark-header');
+    const brand = el('a', { class: 'desk-brand', href: '/', text: 'Launchbay' });
+    const tabs = el('div', { class: 'desk-tabs' }, [
+      el('a', { href: '/', text: T('app.desk.home'), title: T('app.desk.home') }),
+    ]);
+    const tools = el('div', { class: 'desk-tools' });
+    const main = $('#main-content');
+    const firstGroup = main.querySelector('section[data-gid]') || main.querySelector('.feat');
+    const placeholder = searchInput.placeholder;
+    const addLabel = openBtn.textContent;
+    const close = () => {
+      for (const menu of tabs.querySelectorAll('details[open]')) menu.open = false;
+    };
+    const menu = (title, empty, populate) => {
+      const panel = el('div', { class: 'desk-menu' });
+      const details = el('details', { name: 'desk-tabs' }, [el('summary', { text: title }), panel]);
+      details.addEventListener('toggle', () => {
+        if (!details.open) return;
+        panel.replaceChildren();
+        populate(panel, [...main.querySelectorAll('li[data-item]')]);
+        if (!panel.childElementCount) panel.textContent = empty;
+      });
+      tabs.append(details);
+    };
+    menu(T('app.desk.recent'), T('app.desk.noRecent'), (panel, rows) => {
+      const opens = readBookmarkOpens();
+      const last = row => opens.get(row.dataset.item)?.lastAt || 0;
+      const recent = rows.filter(row => last(row) && row.querySelector('a[href]'));
+      recent.sort((a, b) => last(b) - last(a));
+      for (const row of recent.slice(0, 12)) {
+        const link = row.querySelector('a[href]');
+        panel.append(el('button', {
+          type: 'button', text: link.querySelector('b').textContent, title: link.href,
+          on: { click: () => { close(); link.click(); } },
+        }));
+      }
+    });
+    menu(T('app.tags.label'), T('app.desk.noTags'), (panel, rows) => {
+      const tags = new Set(rows.flatMap(row => row.dataset.tags?.split('\n') || []));
+      for (const tag of tags) {
+        panel.append(el('button', { type: 'button', text: '# ' + tag, on: { click: () => {
+          close();
+          searchInput.value = tag;
+          if ($('.hits')) searchForm.requestSubmit();
+          else {
+            searchInput.focus();
+            searchInput.dispatchEvent(new Event('input'));
+          }
+        } } }));
+      }
+    });
+    const dismiss = e => { if (!tabs.contains(e.target)) close(); };
+    tabs.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      tabs.querySelector('details[open] summary')?.focus();
+      close();
+    });
+    if (firstGroup && !body.matches('[data-profile-view=wall],[data-profile-view=dense]')) {
+      const title = T('app.desk.groups');
+      if (sideNav) {
+        const toggle = el('button', { type: 'button', text: title, 'aria-expanded': 'false' });
+        toggle.addEventListener('click', () => {
+          const expanded = toggle.getAttribute('aria-expanded') !== 'true';
+          toggle.setAttribute('aria-expanded', String(expanded));
+          if (expanded) sideNav.closest('details').open = true;
+        });
+        tools.append(toggle);
+      } else tools.append(el('b', { text: title }));
+      tools.append(el('button', { type: 'button', text: T('app.desk.organize'),
+        on: { click: () => prefsOpen('groups') } }));
+      tools.append(el('button', { type: 'button', text: T('app.group.new'), on: { click: newGroup } }));
+    }
+    const sync = () => {
+      if (desktop.matches) {
+        header.prepend(brand, tabs);
+        if (tools.childElementCount) firstGroup.before(tools);
+        searchInput.placeholder = T('app.desk.search');
+        openBtn.textContent = '＋ ' + T('app.sheetTitle');
+        document.addEventListener('click', dismiss);
+        document.addEventListener('focusin', dismiss);
+      } else if (tabs.isConnected) {
+        close();
+        brand.remove();
+        tabs.remove();
+        tools.remove();
+        searchInput.placeholder = placeholder;
+        openBtn.textContent = addLabel;
+        document.removeEventListener('click', dismiss);
+        document.removeEventListener('focusin', dismiss);
+      }
+    };
+    desktop.addEventListener('change', sync);
+    sync();
+  }
+  desktopNavigation();
 
   let cmdkHits = [], cmdkSel = 0;
   function cmdkOpen() {

@@ -657,5 +657,12 @@
   "app.theme.toggle": "Переключить светлую или тёмную тему",
   "app.group.addHere": "Добавить закладку в «%s»",
   "app.multi.pick": "Выбрать «%s»",
-  "app.search.clear": "Сбросить фильтр"
+  "app.search.clear": "Сбросить фильтр",
+  "app.desk.home": "Мои закладки",
+  "app.desk.recent": "Недавние",
+  "app.desk.groups": "Все группы",
+  "app.desk.search": "Поиск по названию, URL или тегу",
+  "app.desk.organize": "Упорядочить",
+  "app.desk.noRecent": "Нет недавно открытых закладок",
+  "app.desk.noTags": "Тегов пока нет"
 }

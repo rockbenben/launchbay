@@ -657,5 +657,12 @@
   "app.theme.toggle": "สลับธีมสว่างหรือมืด",
   "app.group.addHere": "เพิ่มบุ๊กมาร์กใน \"%s\"",
   "app.multi.pick": "เลือก \"%s\"",
-  "app.search.clear": "ล้างตัวกรอง"
+  "app.search.clear": "ล้างตัวกรอง",
+  "app.desk.home": "บุ๊กมาร์กของฉัน",
+  "app.desk.recent": "เปิดล่าสุด",
+  "app.desk.groups": "ทุกกลุ่ม",
+  "app.desk.search": "ค้นหาด้วยชื่อ URL หรือแท็ก",
+  "app.desk.organize": "จัดระเบียบ",
+  "app.desk.noRecent": "ไม่มีบุ๊กมาร์กที่เปิดเมื่อเร็ว ๆ นี้",
+  "app.desk.noTags": "ยังไม่มีแท็ก"
 }

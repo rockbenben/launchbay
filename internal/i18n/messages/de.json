@@ -657,5 +657,12 @@
   "app.theme.toggle": "Helles oder dunkles Design umschalten",
   "app.group.addHere": "Lesezeichen zu „%s“ hinzufügen",
   "app.multi.pick": "„%s“ auswählen",
-  "app.search.clear": "Filter löschen"
+  "app.search.clear": "Filter löschen",
+  "app.desk.home": "Meine Lesezeichen",
+  "app.desk.recent": "Zuletzt geöffnet",
+  "app.desk.groups": "Alle Gruppen",
+  "app.desk.search": "Nach Name, URL oder Schlagwort suchen",
+  "app.desk.organize": "Ordnen",
+  "app.desk.noRecent": "Keine kürzlich geöffneten Lesezeichen",
+  "app.desk.noTags": "Noch keine Schlagworte"
 }

@@ -657,5 +657,12 @@
   "app.theme.toggle": "Cambia tra tema chiaro e scuro",
   "app.group.addHere": "Aggiungi segnalibro a \"%s\"",
   "app.multi.pick": "Seleziona \"%s\"",
-  "app.search.clear": "Cancella filtro"
+  "app.search.clear": "Cancella filtro",
+  "app.desk.home": "I miei segnalibri",
+  "app.desk.recent": "Recenti",
+  "app.desk.groups": "Tutti i gruppi",
+  "app.desk.search": "Cerca per nome, URL o tag",
+  "app.desk.organize": "Organizza",
+  "app.desk.noRecent": "Nessun segnalibro aperto di recente",
+  "app.desk.noTags": "Ancora nessun tag"
 }

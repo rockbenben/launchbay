@@ -813,10 +813,11 @@ await step('自定义背景 → 密集视图书签和桌面侧栏分组仍可读
       }
       await goHome();
       const readable = await run(`(() => {
+        document.querySelector('.desk-tools button[aria-expanded=false]')?.click();
         const drawer = document.querySelector('.side .drawer');
         const link = drawer?.querySelector('.gnav a:not(:hover):not([aria-current])');
         const count = link?.querySelector('.cnt');
-        if (innerWidth < 1101 || !count || !document.documentElement.dataset.bgTone) return false;
+        if (innerWidth < 1101 || !count?.getClientRects().length || !document.documentElement.dataset.bgTone) return false;
         const rgb = (value) => value.match(/[\\d.]+/g).slice(0, 3).map(Number);
         const luminance = (rgb) => rgb.map((v) => {
           const channel = v / 255;

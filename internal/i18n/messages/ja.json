@@ -657,5 +657,12 @@
   "app.theme.toggle": "ライト／ダークテーマを切り替え",
   "app.group.addHere": "「%s」にブックマークを追加",
   "app.multi.pick": "「%s」を選択",
-  "app.search.clear": "絞り込みを解除"
+  "app.search.clear": "絞り込みを解除",
+  "app.desk.home": "私のブックマーク",
+  "app.desk.recent": "最近開いた項目",
+  "app.desk.groups": "すべてのグループ",
+  "app.desk.search": "名前、URL、タグで検索",
+  "app.desk.organize": "整理",
+  "app.desk.noRecent": "最近開いたブックマークはありません",
+  "app.desk.noTags": "タグはまだありません"
 }

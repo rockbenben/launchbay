@@ -657,5 +657,12 @@
   "app.theme.toggle": "Ganti tema terang atau gelap",
   "app.group.addHere": "Tambah markah ke \"%s\"",
   "app.multi.pick": "Pilih \"%s\"",
-  "app.search.clear": "Hapus filter"
+  "app.search.clear": "Hapus filter",
+  "app.desk.home": "Bookmark saya",
+  "app.desk.recent": "Baru dibuka",
+  "app.desk.groups": "Semua grup",
+  "app.desk.search": "Cari berdasarkan nama, URL, atau tag",
+  "app.desk.organize": "Atur",
+  "app.desk.noRecent": "Belum ada bookmark yang baru dibuka",
+  "app.desk.noTags": "Belum ada tag"
 }
