@@ -529,14 +529,26 @@ html[data-restore] .card,html[data-restore] .plain,html[data-restore] .feat-card
   --overlay:#18191065;--bg:#171815;--ink:#f4f3eb;--ink2:#bcbdb2;--card:#272824;--ring:#ff9377;
   --desk-paper:var(--bg);--desk-type:var(--ink);--desk-muted:var(--ink2);--desk-rule:var(--line);
   --desk-brand:var(--ring);--paper:var(--bg);--mark:var(--ring);
+  --feat-bg:#20211d;--feat-bg-top:#262723;--feat-bg-hi:#282a24;--feat-bg-hi-top:#2e302a;
+  --feat-edge:#f4f3eb17;--feat-edge-hi:#f4f3eb38;--feat-icon-bg:#2e302a;--feat-gloss:#ffffff0d;
+  --feat-sh:inset 0 1px 0 var(--feat-gloss),0 2px 8px #00000038;
+  --feat-sh-hi:inset 0 1px 0 #ffffff17,0 12px 28px #00000059,0 2px 6px #00000033;
   --peach:#ffbcae;--peach-ink:#271d1c;--lavender:#d2c6ff;--lavender-ink:#221c34;
   --honey:#ffdb67;--honey-ink:#292218;--violet:#6443ce}
 @supports not (color:light-dark(white,black)){
   :root:has(.bookmark-header,.prefs-top)[data-theme=light]{
-    --bg:#f9f8f2;--ink:#20211d;--ink2:#626359;--card:#fff;--ring:#c3371d}
+    --bg:#f9f8f2;--ink:#20211d;--ink2:#626359;--card:#fff;--ring:#c3371d;
+    --feat-bg:#fcfbf8;--feat-bg-top:#fff;--feat-bg-hi:#fff;--feat-bg-hi-top:#fff;
+    --feat-edge:#20211d1a;--feat-edge-hi:#20211d38;--feat-icon-bg:#f2f1ea;--feat-gloss:#ffffffcc;
+    --feat-sh:0 1px 2px #1919100a,0 4px 12px #1919100c;
+    --feat-sh-hi:0 10px 26px #19191017,0 2px 6px #1919100d}
   @media (prefers-color-scheme:light){
     :root:has(.bookmark-header,.prefs-top):not([data-theme]){
-      --bg:#f9f8f2;--ink:#20211d;--ink2:#626359;--card:#fff;--ring:#c3371d}
+      --bg:#f9f8f2;--ink:#20211d;--ink2:#626359;--card:#fff;--ring:#c3371d;
+      --feat-bg:#fcfbf8;--feat-bg-top:#fff;--feat-bg-hi:#fff;--feat-bg-hi-top:#fff;
+      --feat-edge:#20211d1a;--feat-edge-hi:#20211d38;--feat-icon-bg:#f2f1ea;--feat-gloss:#ffffffcc;
+      --feat-sh:0 1px 2px #1919100a,0 4px 12px #1919100c;
+      --feat-sh-hi:0 10px 26px #19191017,0 2px 6px #1919100d}
   }
 }
 @supports (color:light-dark(white,black)){
@@ -544,6 +556,12 @@ html[data-restore] .card,html[data-restore] .plain,html[data-restore] .feat-card
     --bg:light-dark(#f9f8f2,#171815);--ink:light-dark(#20211d,#f4f3eb);
     --ink2:light-dark(#626359,#bcbdb2);--card:light-dark(#fff,#272824);
     --ring:light-dark(#c3371d,#ff9377);--desk-rule:light-dark(#deded4,#393a34);
+    --feat-bg:light-dark(#fcfbf8,#20211d);--feat-bg-top:light-dark(#fff,#262723);
+    --feat-bg-hi:light-dark(#fff,#282a24);--feat-bg-hi-top:light-dark(#fff,#2e302a);
+    --feat-edge:light-dark(#20211d1a,#f4f3eb17);--feat-edge-hi:light-dark(#20211d38,#f4f3eb38);
+    --feat-icon-bg:light-dark(#f2f1ea,#2e302a);--feat-gloss:light-dark(#ffffffcc,#ffffff0d);
+    --feat-sh:inset 0 1px 0 var(--feat-gloss),0 2px 8px light-dark(#1919100e,#00000038);
+    --feat-sh-hi:inset 0 1px 0 var(--feat-gloss),0 12px 28px light-dark(#19191018,#00000059),0 2px 6px light-dark(#1919100d,#00000033);
     --peach:light-dark(#ffbcae,#693b34);--peach-ink:light-dark(#271d1c,#ffe6df);
     --lavender:light-dark(#d2c6ff,#473b68);--lavender-ink:light-dark(#221c34,#f1eaff);
     --honey:light-dark(#ffdb67,#604819);--honey-ink:light-dark(#292218,#fff1c6);
@@ -685,8 +703,10 @@ html:is([data-bg],[data-bg-tone]) .shell{--desk-row:var(--card)}
 
   #main-content>.feat{grid-column:1/-1}
   #main-content>section[data-gid]{
-    min-width:0;margin:0 0 24px;border-top:2px solid var(--desk-text);padding:12px 0 0;
+    min-width:0;margin:0 0 24px;border-top:1px solid var(--desk-border);
+    border-top-color:color-mix(in oklab,var(--desk-text) 20%,transparent);padding:12px 0 0;
     & :is(.tiles,.rows){grid-template-columns:minmax(0,1fr);gap:0}
+    &:not(:only-of-type) li[data-item]:last-child{border-bottom:0}
     &:only-of-type{grid-column:1/-1}
     &:only-of-type .tiles{grid-template-columns:repeat(auto-fill,minmax(245px,1fr));column-gap:22px}
     &:only-of-type .rows{grid-template-columns:repeat(auto-fill,minmax(310px,1fr));column-gap:22px}
@@ -793,7 +813,8 @@ html:is([data-bg],[data-bg-tone]) .shell{--desk-row:var(--card)}
   .desk-tools+.side :is(summary,.side-new-group){display:none}
   .desk-tools+.side .gnav ul{display:flex;flex-wrap:wrap}
   #main-content>section[data-gid]{
-    margin:0 0 16px;border-top:2px solid var(--desk-text);padding:0;min-width:0;
+    margin:0 0 16px;border-top:1px solid var(--desk-border);
+    border-top-color:color-mix(in oklab,var(--desk-text) 20%,transparent);padding:0;min-width:0;
     &>h2{min-block-size:44px;font-size:16px;gap:6px;color:var(--desk-text);margin:0}
     &>h2::before{width:10px;height:10px;border-radius:50%;background:var(--sec-accent,var(--dot))}
     & :is(.grp-add,.layoutbtn){width:38px;height:42px;color:var(--desk-text)}
@@ -1135,18 +1156,22 @@ body:has(.sel-mark,.sheet:not([hidden])) #lb-banner.multi-hint{display:none}
 #main-content [data-art=bars]>.feat-card::before{width:6%;height:68%;bottom:-15%;inset-inline-end:10%;font-size:9px}
 #main-content [data-art=wave]>.feat-card::before{bottom:-12%}
 body[data-card-background=hide] #main-content .feat-card{
-  background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh)}
+  background:linear-gradient(180deg,var(--feat-bg-top),var(--feat-bg));color:var(--ink);
+  border:1px solid var(--feat-edge);box-shadow:var(--feat-sh)}
 body[data-card-background=hide] #main-content a.feat-card:hover{
-  background:var(--card-hi);border-color:color-mix(in srgb,var(--accent) 34%,var(--line-s));box-shadow:var(--sh-hi)}
+  background:linear-gradient(180deg,var(--feat-bg-hi-top),var(--feat-bg-hi));
+  border-color:var(--feat-edge-hi);box-shadow:var(--feat-sh-hi)}
 body[data-card-background=hide] #main-content .feat-card::before,
 body[data-card-background=hide] #main-content .feat-card .card-photo{display:none}
 body[data-card-background=hide] #main-content .feat-card .host{color:var(--ink2)}
-body[data-card-background=hide] #main-content .feat-card .ic-box{background:var(--surface);color:var(--ink)}
+body[data-card-background=hide] #main-content .feat-card .ic-box{
+  background:var(--feat-icon-bg);color:var(--ink);border:1px solid var(--feat-edge)}
 body[data-card-background=hide] #main-content .feat-card :is(b,.host){max-width:100%}
+body[data-card-background=hide] #main-content .feat-row .pencil{border-color:var(--feat-edge)}
 html[data-bg="1"] body[data-card-background=hide] #main-content .feat-card{
-  background:color-mix(in srgb,var(--card) 86%,transparent)}
+  background:color-mix(in oklab,var(--feat-bg) 82%,transparent)}
 html[data-bg="1"] body[data-card-background=hide] #main-content a.feat-card:hover{
-  background:color-mix(in srgb,var(--card-hi) 92%,transparent)}
+  background:color-mix(in oklab,var(--feat-bg-hi) 92%,transparent)}
 @media (max-width:700px){
   #main-content .feat-row{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px}
   #main-content .feat-card{min-height:112px;grid-template-columns:minmax(0,1fr);padding:12px;gap:2px;align-content:start}

@@ -202,6 +202,10 @@ func TestHeroCardBackgroundAndCleanControls(t *testing.T) {
 	for _, sel := range []string{
 		"body[data-card-background=hide] #main-content .feat-card{",
 		"body[data-card-background=hide] #main-content .feat-card::before",
+		"--feat-bg:light-dark(#fcfbf8,#20211d);",
+		"--feat-icon-bg:light-dark(#f2f1ea,#2e302a);",
+		"border-top:1px solid var(--desk-border);",
+		"border-top-color:color-mix(in oklab,var(--desk-text) 20%,transparent);",
 		".desk-tabs details[open]>summary::before{",
 		".desk-more[open]>summary::before",
 		".pref-disclosure[open]>summary::before",
@@ -213,6 +217,9 @@ func TestHeroCardBackgroundAndCleanControls(t *testing.T) {
 		if !strings.Contains(css, sel) {
 			t.Errorf("app.css 缺少规则 %q", sel)
 		}
+	}
+	if strings.Contains(css, "border-top:2px solid var(--desk-text)") {
+		t.Error("app.css 仍保留过粗过亮的分组顶部横线 border-top:2px solid var(--desk-text)")
 	}
 	baseCSS := stripCSSComments(readWeb(t, "web/base.css"))
 	if !strings.Contains(baseCSS, "summary::-webkit-details-marker{display:none}") {
