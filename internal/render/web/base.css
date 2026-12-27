@@ -51,7 +51,8 @@ main p,main .notice,main .hint,main .explain{max-width:42em}
 @media (min-width:1101px){.side{padding-right:16px;border-right:1px solid var(--line)}}
 
 .drawer{border:1px solid var(--line);border-radius:14px;padding:6px 10px;background:var(--surface)}
-summary{cursor:pointer;display:flex;align-items:center;font-size:13px;color:var(--ink2)}
+summary{cursor:pointer;display:flex;align-items:center;font-size:13px;color:var(--ink2);list-style:none}
+summary::-webkit-details-marker{display:none}
 summary::before{content:"▸";margin-right:6px}
 details[open]>summary::before{content:"▾"}
 .tech{margin:14px 0;border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--card)}

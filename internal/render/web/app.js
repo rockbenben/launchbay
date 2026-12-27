@@ -3560,11 +3560,11 @@
         ? [el('span', { text: h.label })]
         : [
           el('b', { text: h.label }),
-          h.external
+          ...(h.external
             // 复制而不是跳转，这一行得先说清按下去会发生什么——否则「按了没反应」
             // 只是换了个更隐蔽的形状（地址确实进了剪贴板，可屏上什么都没变）。
             ? [el('code', { text: h.url }), el('span', { class: 'tag', text: T('app.cmdk.external') })]
-            : h.url ? el('code', { text: h.url }) : el('span', { class: 'tag', text: T('app.cmdk.kind') }),
+            : [h.url ? el('code', { text: h.url }) : el('span', { class: 'tag', text: T('app.cmdk.kind') })]),
         ]);
       if (h.kind === 'more') row.classList.add('cmdk-more');
       cmdkList.append(row);

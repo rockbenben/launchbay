@@ -205,10 +205,18 @@ func TestHeroCardBackgroundAndCleanControls(t *testing.T) {
 		".desk-tabs details[open]>summary::before{",
 		".desk-more[open]>summary::before",
 		".pref-disclosure[open]>summary::before",
+		".site-icon-field a{",
+		"body:has(>.bookmark-header):not([data-profile-view=dense],[data-profile-view=wall]) #main-content{",
+		".pref-disclosure[open]:has(.prefs-bg)>summary::after{margin-inline-start:auto}",
+		"#lb-prefs .pref-disclosure[open]>.prefs-field:has(>.prefs-bg){display:flex}",
 	} {
 		if !strings.Contains(css, sel) {
 			t.Errorf("app.css 缺少规则 %q", sel)
 		}
+	}
+	baseCSS := stripCSSComments(readWeb(t, "web/base.css"))
+	if !strings.Contains(baseCSS, "summary::-webkit-details-marker{display:none}") {
+		t.Error("base.css 缺少 summary::-webkit-details-marker{display:none}")
 	}
 
 	s := seeded(t)

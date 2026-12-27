@@ -415,8 +415,10 @@ body[data-multi] #lb-banner{bottom:calc(var(--multi-height,64px) + 24px + env(sa
 .edit-icon-row{display:flex;gap:8px;flex-wrap:wrap}
 .edit-icon-row>button{width:auto}
 .edit-icon-row>.site-icon-backup.is-suggested{border-color:var(--accent);color:var(--accent)}
-.site-icon-status{display:flex;gap:6px;align-items:center}
+.site-icon-status{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .site-icon-status:empty{display:none}
+.site-icon-field a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.site-icon-field a:hover,.site-icon-field a:focus-visible{color:var(--ring)}
 .icpick{width:min(460px,calc(100vw - 28px))}
 .icpick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;
   margin-top:4px;max-height:min(52vh,360px);overflow:auto}
@@ -676,7 +678,7 @@ html:is([data-bg],[data-bg-tone]) .shell{--desk-row:var(--card)}
   .shell:not(:has(.desk-tools)) .gnav ul{display:flex;flex-wrap:wrap}
   .shell .side{top:14px;max-height:calc(100vh - 28px);overflow:auto}
   .side .gnav .cnt{opacity:1}
-  body:not([data-profile-view=dense],[data-profile-view=wall]) #main-content{
+  body:has(>.bookmark-header):not([data-profile-view=dense],[data-profile-view=wall]) #main-content{
     display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(218px,(100% - 66px)/4)),1fr));
     column-gap:22px;align-items:start}
   #main-content>:is(.desk-tools,.bookmark-state,footer){grid-column:1/-1}
@@ -1014,12 +1016,14 @@ body:has(.sel-mark,.sheet:not([hidden])) #lb-banner.multi-hint{display:none}
 .pref-disclosure[open]:has(.prefs-bg)>summary span{display:none}
 .pref-disclosure>summary span{margin-inline-start:auto;color:var(--ink2);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}
 .pref-disclosure>summary:has(span)::after{margin-inline-start:0}
+.pref-disclosure[open]:has(.prefs-bg)>summary::after{margin-inline-start:auto}
 .pref-disclosure:not([open])>summary::after,.opening button[aria-expanded=false]::after{transform:rotate(-45deg)}
 [dir=rtl] .pref-disclosure:not([open])>summary::after,[dir=rtl] .opening button[aria-expanded=false]::after{transform:rotate(135deg)}
 #lb-prefs #prefs-pane-look .prefs-row{padding:0;border:0}
 #lb-prefs #prefs-pane-look>.prefs-row,#lb-prefs #prefs-pane-look>.pref-disclosure{border-bottom:1px solid var(--line);padding-bottom:6px}
 #lb-prefs #prefs-pane-look>.prefs-row:has(.pref-disclosure){display:block}
 #lb-prefs .pref-disclosure[open]>.prefs-field{gap:6px;padding-bottom:12px}
+#lb-prefs .pref-disclosure[open]>.prefs-field:has(>.prefs-bg){display:flex}
 #lb-prefs .pref-disclosure[open]>.prefs-field>.prefs-label,
 #lb-prefs #prefs-pane-look>.prefs-row>.prefs-field>.prefs-hint{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #lb-prefs #prefs-pane-look>.prefs-row>.prefs-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,53%);gap:8px;align-items:center}

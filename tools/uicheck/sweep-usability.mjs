@@ -115,6 +115,10 @@ try {
         assert.equal(await run(`getComputedStyle(document.querySelectorAll('.desk-tabs details summary')[${idx}], '::before').content`), '""');
         await ev(`document.querySelectorAll('.desk-tabs details summary')[${idx}].click()`);
       }
+      await ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }))`);
+      assert.equal(await waitFor(c, `document.querySelectorAll('#lb-k-list li').length > 0`), true);
+      assert.equal(await run(`document.getElementById('lb-k-list').textContent.includes('[object ')`), false);
+      await ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
     }
     assert.equal(await waitFor(c, `document.querySelector('.gnav a[aria-current="location"]')?.hash === '#f-feat-1'`),
       true, `Navigation should highlight the first visible feature group at ${width}px`);
