@@ -1028,8 +1028,6 @@
         if (panes) panes.scrollTop = 0;
       }
     }
-    const shortcuts = prefsSheet.querySelector('.shortcut-settings details');
-    if (shortcuts) shortcuts.open = false;
     prefsSheet.hidden = false;
     syncTrap();
     // 落点跟「＋ 添加」不一样：那里是**输入**面板，焦点必须在第一个输入框上；
@@ -1048,7 +1046,6 @@
   function setupPreferences(root) {
     const panel = root.querySelector('section.prefs');
     const look = panel.querySelector('#prefs-pane-look');
-    setupShortcutSettings(look.querySelector('.shortcut-settings'));
     panel.querySelector('h2').prepend(dialogIcon(gear));
     const navIcons = {
       'prefs-tab-look': 'M3 11l9-8 9 8M5 9v12h14V9M10 21v-7h4v7',
@@ -1399,14 +1396,6 @@
         //
         // 所以：**主题、间距和搜索栏位置就地更新，其余重载**。重载后回到当前 URL（档案页或 /prefs），
         // 落在**新**的那一档视图上，这正是"按一下就生效"。
-        if (k === 'shortcuts') {
-          if (res.headers.get('X-LB-Profile') !== profile) throw new Error(T('app.opsGone'));
-          document.body.dataset.shortcuts = v;
-          renderPosters();
-          form.querySelector('details').open = false;
-          form.querySelector('summary').focus();
-          return;
-        }
         if (btn && ['desktopDensity', 'searchPosition'].includes(btn.name) && payload[btn.name]) {
           document.body.dataset[btn.name] = payload[btn.name];
           markPressed(form, payload[btn.name]);
@@ -3349,20 +3338,15 @@
     return eligible.slice(0, limit).map(({ row }) => row);
   }
 
-  // Pinned slots use stable item IDs. Automatic slots retain the original
-  // frequency and group diversity rules, excluding every reserved bookmark.
+  // Shortcuts point back to ordinary rows. Featured groups already have large cards.
   const posters = el('div', { class: 'desk-posters' });
-  const shortcutLink = 'a.card[href],a.feat-card[href]';
-  function shortcutRows() {
-    return [...document.querySelectorAll('#main-content li[data-item]')].filter(row => row.querySelector(shortcutLink));
-  }
-  function shortcutSlots(rows, value) {
-    const byID = new Map(rows.map(row => [row.dataset.item, row]));
-    const ids = value.split(',');
-    return Array.from({ length: 4 }, (_, i) => byID.get(ids[i]));
-  }
-  function resolveShortcuts(all, slots) {
-    const rows = all.filter(row => !slots.includes(row) && row.closest('section[data-gid]'));
+  function renderPosters() {
+    const main = $('#main-content');
+    const rows = [...main.querySelectorAll('section[data-gid] li[data-item]')].filter(row => row.querySelector('a.card[href]'));
+    if (!rows.length) {
+      posters.remove();
+      return;
+    }
     const picked = new Set(frequentBookmarkRows(rows, 4));
     const groups = new Set([...picked].map(row => row.closest('[data-gid]')));
     for (const row of rows) {
@@ -3376,88 +3360,8 @@
       if (picked.size === 4) break;
       picked.add(row);
     }
-    const auto = [...picked];
-    return slots.map(row => row || auto.shift());
-  }
-
-  function setupShortcutSettings(form) {
-    if (!form || $('.hits')) return;
-    form.hidden = false;
-    const details = form.querySelector('details');
-    const field = form.elements.shortcuts;
-    const list = form.querySelector('.shortcut-list');
-    details.addEventListener('toggle', () => {
-      if (!details.open) return;
-      const rows = shortcutRows();
-      const slots = shortcutSlots(rows, document.body.dataset.shortcuts || '');
-      const menus = [];
-      const options = el('select', { class: 'fld' }, [new Option(T('app.shortcuts.auto'), '')]);
-      const groups = new Map();
-      for (const row of rows) {
-        const group = groupOf(row);
-        if (!groups.has(group)) {
-          const heading = document.getElementById('g-' + group.dataset.gid) || document.getElementById('f-' + group.dataset.gid);
-          const section = el('optgroup', { label: heading?.title || group.dataset.gid });
-          groups.set(group, section);
-          options.append(section);
-        }
-        const link = row.querySelector(shortcutLink);
-        groups.get(group).append(new Option(link.querySelector('b').textContent + ' · ' + link.host, row.dataset.item));
-      }
-      let visible;
-      function update() {
-        visible = resolveShortcuts(rows, slots);
-        field.value = slots.map(row => row?.dataset.item || '').join(',').replace(/,+$/, '');
-        menus.forEach((menu, i) => {
-          menu.value = slots[i]?.dataset.item || '';
-          const name = visible[i]?.querySelector('b')?.textContent;
-          menu.options[0].text = T('app.shortcuts.auto') + (!slots[i] && name ? ' · ' + name : '');
-        });
-      }
-      function move(i, j) {
-        slots[i] = visible[j];
-        slots[j] = visible[i];
-        update();
-        menus[j].focus();
-      }
-      list.replaceChildren();
-      slots.forEach((_, i) => {
-        const menu = options.cloneNode(true);
-        menus.push(menu);
-        menu.setAttribute('aria-label', T('app.shortcuts.title') + ' ' + (i + 1));
-        menu.addEventListener('change', () => {
-          const row = rows.find(r => r.dataset.item === menu.value);
-          const other = row ? slots.indexOf(row) : -1;
-          if (other >= 0) slots[other] = slots[i];
-          slots[i] = row;
-          update();
-        });
-        const arrow = (step, key, text) => {
-          const label = T(key) + ' · ' + (i + 1);
-          const button = el('button', { type: 'button', text, title: label, 'aria-label': label,
-            on: { click: () => move(i, i + step) } });
-          button.disabled = i + step < 0 || i + step >= slots.length;
-          return button;
-        };
-        list.append(el('div', { class: 'shortcut-slot' }, [
-          el('span', { text: String(i + 1) }), menu,
-          arrow(-1, 'app.shortcuts.up', '↑'), arrow(1, 'app.shortcuts.down', '↓'),
-        ]));
-      });
-      form.querySelector('[data-shortcut-reset]').onclick = () => { slots.fill(undefined); update(); };
-      update();
-    });
-  }
-
-  function renderPosters() {
-    const rows = shortcutRows();
-    const selected = resolveShortcuts(rows, shortcutSlots(rows, body.dataset.shortcuts || '')).filter(Boolean);
-    if (!selected.length) {
-      posters.remove();
-      return;
-    }
-    posters.replaceChildren(...selected.map(row => {
-      const source = row.querySelector(shortcutLink);
+    posters.replaceChildren(...[...picked].map(row => {
+      const source = row.querySelector('a.card');
       const link = source.cloneNode(false);
       link.className = 'desk-poster';
       const name = source.querySelector('b').textContent;
@@ -3479,11 +3383,11 @@
       });
       return el('div', { class: 'desk-slot' }, [link, edit]);
     }));
-    if (!posters.isConnected) $('#main-content').prepend(posters);
+    if (!posters.isConnected) main.prepend(posters);
   }
-  if (!$('.hits')) {
+  if (!$('.hits') && !$('main .feat')) {
     const observer = new MutationObserver(renderPosters);
-    for (const section of document.querySelectorAll('main section[data-gid], main .feat')) {
+    for (const section of document.querySelectorAll('main section[data-gid]')) {
       observer.observe(section, { childList: true, subtree: true, attributeFilter: ['href', 'target', 'rel'] });
     }
     renderPosters();
@@ -3498,7 +3402,7 @@
     ]);
     const tools = el('div', { class: 'desk-tools' });
     const main = $('#main-content');
-    const firstGroup = main.querySelector('.feat, section[data-gid]');
+    const firstGroup = main.querySelector('section[data-gid]') || main.querySelector('.feat');
     const prefs = $('#lb-prefs-open');
     const side = sideNav?.closest('.side');
     const home = tabs.firstElementChild;
@@ -3591,7 +3495,10 @@
       tools.append(el('button', { type: 'button', text: T('app.group.new'), on: { click: newGroup } }));
     }
     header.prepend(brand, tabs);
-    if (tools.childElementCount) firstGroup.before(tools);
+    if (tools.childElementCount) {
+      if (firstGroup.matches('.feat')) firstGroup.after(tools);
+      else firstGroup.before(tools);
+    }
     searchInput.placeholder = T('app.desk.search');
     document.addEventListener('click', dismiss);
     document.addEventListener('focusin', dismiss);
@@ -3996,6 +3903,10 @@
   // 于是能插到任何一条前面，却插不到任何一条后面。
   const dropAfter = (li, e) => {
     const r = li.getBoundingClientRect();
+    if (li.closest('.feat-row')) {
+      const right = e.clientX > r.left + r.width / 2;
+      return getComputedStyle(li).direction === 'rtl' ? !right : right;
+    }
     return e.clientY > r.top + r.height / 2;
   };
   const clearDropMarks = () => document.querySelectorAll('.drop, .drop-after, .drop-tail')
@@ -4155,11 +4066,11 @@
   // 挪走卡带那一份。
   // `before` 由落点处理器**在 await 之前**取出来传进来：dragend 在 drop 之后立刻触发，
   // 而 applyOps 还要一个来回——等真正要用时它已经被清成 null（位置对了、动画没有）。
-  function moveInPlace(dstGid, index, before) {
+  function moveInPlace(dstGid, index, before, dragSrc) {
     const srcList = dragSrc && listOf(dragSrc.gid);
     const li = srcList && srcList.querySelector('li[data-item="' + dragSrc.id + '"]');
     const ul = listOf(dstGid);
-    if (!li || !ul) { reloadKeepingPlace(); return; }
+    if (!li || !ul || srcList.matches(".feat-row") !== ul.matches(".feat-row")) { reloadKeepingPlace(); return; }
     li.remove(); // 同组时它自己还在列表里：先摘掉，下标才对得上
     // 插到哪里由 `itemsOf` 说了算，与落点那一份**同一判据**：那处算 index 用的是
     // `li[data-item]`，这里插进去用的是 `ul.children`——两者一旦不是同一批元素，
@@ -4353,13 +4264,13 @@
       // **path 指源组、to 指目标组**。从前两个都填了目标组——同组时两者相等，
       // 于是那条 bug 在同组下完全隐形，一跨组就变成"那个组里没有这条"，整批不写。
       if (!await applyOps([{ op: 'move', path: `groups/${src.gid}/items/${src.id}`, to: dst, index }], 'app.ops.move')) return;
-      moveInPlace(dst, index, before);
+      moveInPlace(dst, index, before, src);
     } else {
       // **不给 index**：服务端 move 在 index 缺席时就是"追加到目标组末尾"
       // （ops.go 里 pos = bound）。自己再算一个下标，等于把"末尾"重算一遍——
       // 而队尾那个 bug 正是这么来的。
       if (!await applyOps([{ op: 'move', path: `groups/${src.gid}/items/${src.id}`, to: dst }], 'app.ops.move')) return;
-      moveInPlace(dst, null, before);
+      moveInPlace(dst, null, before, src);
     }
   });
   // 拖起来的那一位松开（或拖出窗外）时的收尾：清标记、清这一次拖的状态。
@@ -4479,6 +4390,24 @@
       gs.append(o);
     }
 
+    const artwork = iconDisclosure(editPreview, siteIcon);
+    const cardStyle = el('select', { class: 'fld', id: 'lb-card-style' });
+    if (li?.closest('.feat-row')) {
+      const styles = {
+        '': T('app.cardStyle.auto'), sun: T('app.cardStyle.sun'), flower: T('app.cardStyle.flower'),
+        arch: T('app.cardStyle.arch'), bars: T('app.cardStyle.bars'), wave: T('app.cardStyle.wave'),
+      };
+      for (const [key, label] of Object.entries(styles)) {
+        cardStyle.append(new Option(label, key));
+      }
+      cardStyle.value = li.dataset.cardStyle || '';
+      const previewStyle = () => {
+        artwork.dataset.art = cardStyle.value || li.dataset.autoArt;
+      };
+      cardStyle.addEventListener('change', previewStyle);
+      previewStyle();
+    }
+
     const undo = el('p', { class: 'edit-undo', role: 'status', text: T('app.delete.undoHint') });
     // 删除是**两步**，两步都在这一格里走完：第一下把那颗键换成"确定删掉？"并露出
     // 那句"还能用回退找回来"，第二下才发 op。为什么不用 confirm()——那是 §8.8
@@ -4556,6 +4485,9 @@
           if (nextURL !== url) fields.url = nextURL;
           if (nextWAN !== wan) fields['urls/wan'] = nextWAN;
           if (ic.value !== curIcon) fields.icon = ic.value;
+          if (cardStyle.isConnected && cardStyle.value !== (li.dataset.cardStyle || '')) {
+            fields.cardStyle = cardStyle.value;
+          }
           const ops = Object.entries(fields).map(([k, value]) => ({ op: 'set', path: `${itemPath}/${k}`, value }));
           // 挪组排在改字段**之后**：那些 set 走的是现在这一组的路径，先挪就把
           // 它们指到还没有的那一组上去（ops 在锁内按顺序应用，顺序就是语义）。
@@ -4584,7 +4516,8 @@
         dialogIcon('M4 16l12-12a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1zM14 6l4 4M4 16l4 4'), T('app.edit.heading'),
       ]),
       el('div', { class: 'editor-content' }, [
-        iconDisclosure(editPreview, siteIcon),
+        artwork,
+        ...(cardStyle.options.length ? [el('label', { text: T('app.cardStyle.title') }, [cardStyle])] : []),
         editorFields(n, gs),
         addressField(u, addressError),
         el('label', { text: T('app.field.desc') }, [d]),

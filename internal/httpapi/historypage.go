@@ -52,7 +52,7 @@ var itemFieldKeys = map[string]string{
 	"name":     "history.op.item.name", "url": "history.op.item.url",
 	"icon": "history.op.item.icon", "desc": "history.op.item.desc",
 	"alias": "history.op.item.alias", "tags": "history.op.item.tags",
-	"aiNote": "history.op.item.aiNote",
+	"aiNote": "history.op.item.aiNote", "cardStyle": "history.op.item.cardStyle",
 }
 
 var groupFieldKeys = map[string]string{

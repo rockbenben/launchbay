@@ -206,26 +206,6 @@ var allowedView = valueSet(ViewValues)
 var allowedDesktopDensity = valueSet(DesktopDensityValues)
 var allowedSearchPosition = valueSet(SearchPositionValues)
 
-// ValidShortcuts accepts up to four ordered bookmark IDs. An empty slot is automatic.
-// IDs are profile-wide and may outlive a deletion or a partial backup restore.
-func ValidShortcuts(value string) bool {
-	ids := strings.SplitN(value, ",", 5)
-	if len(ids) > 4 {
-		return false
-	}
-	seen := make(map[string]bool)
-	for _, id := range ids {
-		if id == "" {
-			continue
-		}
-		if !ValidSlug(id) || seen[id] {
-			return false
-		}
-		seen[id] = true
-	}
-	return true
-}
-
 func ValidSearchPosition(s string) bool { return allowedSearchPosition[s] }
 
 func ValidDesktopDensity(s string) bool { return allowedDesktopDensity[s] }
@@ -250,6 +230,12 @@ func ValidAddrLevel(s string) bool { return allowedAddr[s] }
 // ValidGroupLayout 认**一个分组自己的**排法。与 ValidLayout（导航放哪）分开，
 // 是因为这两个"layout"改的是不同层的东西，而把它们合并成一个谓词的那一天，
 // 422 的拒绝语就会开始报出一句与调用方无关的枚举。
+// CardStyles are the named backgrounds available for a featured bookmark.
+var CardStyles = []string{"sun", "flower", "arch", "bars", "wave"}
+var allowedCardStyle = valueSet(CardStyles)
+
+func ValidCardStyle(s string) bool { return s == "" || allowedCardStyle[s] }
+
 func ValidGroupLayout(s string) bool { return allowedGroupLayout[s] }
 
 func ValidSlug(s string) bool { return slugRE.MatchString(s) }
@@ -439,6 +425,9 @@ func (b *Bookmarks) Validate() error {
 				return apierr.With(fmt.Errorf("%w: item id 在档案内重复: %q", ErrValidation, it.ID), apierr.DuplicateID)
 			}
 			seenItem[it.ID] = true
+			if !ValidCardStyle(it.CardStyle) {
+				return fmt.Errorf("%w: group %q/item %q: cardStyle 无效", ErrValidation, g.ID, it.ID)
+			}
 			if strings.TrimSpace(it.Name) == "" {
 				return fmt.Errorf("%w: group %q/item %q: name 为空", ErrValidation, g.ID, it.ID)
 			}
@@ -504,9 +493,6 @@ func (p *Profile) Validate() error {
 	}
 	if p.DesktopDensity != "" && !ValidDesktopDensity(p.DesktopDensity) {
 		return fmt.Errorf("%w: profile %q: desktopDensity %q 只能是 %s（或留空）", ErrValidation, p.ID, p.DesktopDensity, strings.Join(DesktopDensityValues, "/"))
-	}
-	if !ValidShortcuts(p.Shortcuts) {
-		return fmt.Errorf("%w: profile %q: shortcuts 无效", ErrValidation, p.ID)
 	}
 	if p.SearchPosition != "" && !ValidSearchPosition(p.SearchPosition) {
 		return fmt.Errorf("%w: profile %q: searchPosition %q 只能是 %s（或留空）", ErrValidation, p.ID, p.SearchPosition, strings.Join(SearchPositionValues, "/"))

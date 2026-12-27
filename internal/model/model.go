@@ -29,12 +29,13 @@ const (
 // Item 是一条书签。数组顺序即显示顺序，所以没有 order 字段：
 // 两个真相迟早会打架（spec §4.3）。
 type Item struct {
-	ID   string    `json:"id"`
-	Name string    `json:"name"`
-	URL  string    `json:"url"`
-	URLs *ItemURLs `json:"urls,omitempty"`
-	Icon string    `json:"icon,omitempty"`
-	Desc string    `json:"desc,omitempty"`
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	URL       string    `json:"url"`
+	URLs      *ItemURLs `json:"urls,omitempty"`
+	Icon      string    `json:"icon,omitempty"`
+	CardStyle string    `json:"cardStyle,omitempty"`
+	Desc      string    `json:"desc,omitempty"`
 	// Alias 与 Tags 带 `omitempty`（2026-10-14）：**空集合不落盘**。
 	//
 	// 实测（用户真实数据 8 组 41 条）：`alias: []` 与 `tags: []` **41/41 全空**，
@@ -149,7 +150,6 @@ type Profile struct {
 	// DesktopDensity 是分组视图的间距，沿用原字段名以兼容已有档案和备份。空值等同 compact。
 	DesktopDensity string `json:"desktopDensity"`
 	SearchPosition string `json:"searchPosition,omitempty"`
-	Shortcuts      string `json:"shortcuts,omitempty"`
 	// PageTitle 是**这一页叫什么**（顶栏那行大字与浏览器标签页的前半），
 	// 与上面的 Title（**这是谁的那一份**）是两件事：一家人共用一台机器时，
 	// 「爸爸的台」回答的是"谁"，而这一页本身可以叫"我的书签"、"影音室"、

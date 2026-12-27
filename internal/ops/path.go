@@ -38,7 +38,7 @@ type target struct {
 var groupFields = map[string]bool{"title": true, "layout": true, "accent": true}
 
 var itemFields = map[string]bool{
-	"name": true, "url": true, "icon": true, "desc": true,
+	"name": true, "url": true, "icon": true, "cardStyle": true, "desc": true,
 	"alias": true, "tags": true, "aiNote": true,
 }
 

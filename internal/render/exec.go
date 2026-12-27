@@ -138,14 +138,15 @@ type itemView struct {
 	// Icon 是盘上那串图标名（tabler:box / simple-icons:x / auto / 空）。屏上它只是
 	// 一个小图形，DOM 里没有一处写着这串字——编辑那一格要说"现在用的是哪一个"，
 	// 只能由模板把它带到 li[data-icon] 上（batch9 U7）。
-	Icon        string
-	Letter      string
-	Alias, Tags []string
-	External    bool // 非 http/https：浏览器不让从网页跳过去
-	SVG         template.HTML
-	Img         template.URL
-	Missing     bool
-	ChipHue     int
+	Icon               string
+	CardStyle, Artwork string
+	Letter             string
+	Alias, Tags        []string
+	External           bool // 非 http/https：浏览器不让从网页跳过去
+	SVG                template.HTML
+	Img                template.URL
+	Missing            bool
+	ChipHue            int
 }
 
 type groupView struct {
@@ -1062,6 +1063,22 @@ func (e *executor) profile(p *model.Profile, b *model.Bookmarks, query, add, add
 	if v.PageTitle == "" {
 		v.PageTitle = v.T("profile.title.default")
 	}
+	// Assign automatic backgrounds by stable ID order, before search filtering.
+	// Dragging a bookmark changes its position without changing its artwork.
+	artwork := make(map[string]string)
+	for _, g := range b.Groups {
+		if g.Layout != model.LayoutFeature {
+			continue
+		}
+		ids := make([]string, len(g.Items))
+		for i, it := range g.Items {
+			ids[i] = it.ID
+		}
+		sort.Strings(ids)
+		for i, id := range ids {
+			artwork[id] = model.CardStyles[i%len(model.CardStyles)]
+		}
+	}
 	for _, g := range fb.Groups {
 		// 分组色只在这里算一次（唯一真相）：条目身上只带 --chip-h，
 		// 分组色经 --sec-accent 进 CSS，挂载点三处（大卡组标题、正文 section 与侧栏色点），
@@ -1079,6 +1096,7 @@ func (e *executor) profile(p *model.Profile, b *model.Bookmarks, query, add, add
 			}
 			gv.Items = append(gv.Items, itemView{
 				ID: it.ID, Name: it.Name, URL: effective, URLLan: it.URL, URLWan: wan, Desc: it.Desc, Icon: it.Icon,
+				CardStyle: it.CardStyle, Artwork: artwork[it.ID],
 				Alias: it.Alias, Tags: it.Tags,
 				// 协议判据只有一个来源：model.ExternalScheme。字符串前缀
 				// 各写一份，校验与渲染就会在某天分家。

@@ -8,6 +8,23 @@ import (
 	"github.com/rockbenben/launchbay/internal/model"
 )
 
+func TestBookmarkCardStyle(t *testing.T) {
+	b := seed()
+	for _, style := range []string{"unknown", "flower", ""} {
+		next, errs, _ := Run(b, []Op{{Op: "set", Path: "groups/nas/items/dsm/cardStyle", Value: mustValue(t, style)}}, nil)
+		if style == "unknown" {
+			if len(errs) == 0 {
+				t.Fatal("accepted unknown artwork")
+			}
+			continue
+		}
+		if len(errs) != 0 || next.Groups[0].Items[0].CardStyle != style {
+			t.Fatalf("setting background %q failed: %v", style, errs)
+		}
+		b = next
+	}
+}
+
 func seed() *model.Bookmarks {
 	return &model.Bookmarks{
 		Rev:   7,

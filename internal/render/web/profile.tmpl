@@ -13,7 +13,7 @@
 <style>{{.CSS}}</style>
 <link rel="stylesheet" href="{{.AppCSS}}">
 </head>
-<body data-profile-layout="{{.Profile.Layout}}"{{with .Profile.View}} data-profile-view="{{.}}"{{end}}{{if not .Profile.PageTitle}} data-default-title{{end}}{{with .Profile.SearchPosition}} data-search-position="{{.}}"{{end}}{{with .Profile.DesktopDensity}} data-desktop-density="{{.}}"{{end}}{{with .AddrLevel}} data-addr-level="{{.}}"{{end}} {{with .Profile.Shortcuts}}data-shortcuts="{{.}}" {{end}}data-profile="{{.Profile.ID}}" data-rev="{{.Rev}}" data-max-group-title="{{.MaxGroupTitleRunes}}"{{with .Add}} data-add="{{.}}" data-add-title="{{$.AddTitle}}"{{end}}>
+<body data-profile-layout="{{.Profile.Layout}}"{{with .Profile.View}} data-profile-view="{{.}}"{{end}}{{if not .Profile.PageTitle}} data-default-title{{end}}{{with .Profile.SearchPosition}} data-search-position="{{.}}"{{end}}{{with .Profile.DesktopDensity}} data-desktop-density="{{.}}"{{end}}{{with .AddrLevel}} data-addr-level="{{.}}"{{end}} data-profile="{{.Profile.ID}}" data-rev="{{.Rev}}" data-max-group-title="{{.MaxGroupTitleRunes}}"{{with .Add}} data-add="{{.}}" data-add-title="{{$.AddTitle}}"{{end}}>
 <a class="skip-link" href="#main-content">{{.T "common.skip"}}</a>
 <header class="bookmark-header">
   {{/* 顶栏这行大字是**这一页叫什么**（Profile.PageTitle，可在「页面名字」那一格里改），
@@ -186,7 +186,7 @@
   <h2 class="feat-g" id="f-{{.ID}}" tabindex="-1" data-group="{{.ID}}" title="{{.Title}}"{{if .AccentCSS}} style="--sec-accent:{{.AccentCSS}}"{{end}}>{{with .Parents}}<span class="sec-path">{{.}} /</span>{{end}}<span class="sec-leaf">{{.Leaf}}</span></h2>
   <ul class="feat-row" data-gid="{{.ID}}">
   {{range .Items}}
-    <li data-item="{{.ID}}"{{if .URLWan}} data-addr-lan="{{.URLLan}}" data-addr-wan="{{.URLWan}}"{{end}}{{if .Desc}} data-desc="{{.Desc}}"{{end}}{{if .Alias}} data-alias="{{range .Alias}}{{.}}&#10;{{end}}"{{end}}{{if .Tags}} data-tags="{{range .Tags}}{{.}}&#10;{{end}}"{{end}} data-icon-name="{{.Icon}}">
+    <li data-item="{{.ID}}" data-art="{{if .CardStyle}}{{.CardStyle}}{{else}}{{.Artwork}}{{end}}" data-auto-art="{{.Artwork}}"{{with .CardStyle}} data-card-style="{{.}}"{{end}}{{if .URLWan}} data-addr-lan="{{.URLLan}}" data-addr-wan="{{.URLWan}}"{{end}}{{if .Desc}} data-desc="{{.Desc}}"{{end}}{{if .Alias}} data-alias="{{range .Alias}}{{.}}&#10;{{end}}"{{end}}{{if .Tags}} data-tags="{{range .Tags}}{{.}}&#10;{{end}}"{{end}} data-icon-name="{{.Icon}}">
       {{if .External}}
         {{/* **地址既不在 `href` 上、也不在 `<code>` 里**（2026-10-19 改判）：可点的那支
              在 href 上、正文里点不动的外部地址在 <code> 里，唯独大卡带里点不动的
@@ -572,20 +572,6 @@
         <button type="submit" name="searchPosition" value="header" aria-pressed="{{eq .Profile.SearchPosition "header"}}">{{.T "prefs.searchPosition.header"}}</button>
       </div>
     </div>
-  </form>
-
-  {{/* Cards exist only on the enhanced bookmark page. Populate choices from its current rows. */}}
-  <form method="post" action="/prefs" class="prefs-row shortcut-settings" hidden>
-    <input type="hidden" name="shortcuts" value="{{.Profile.Shortcuts}}">
-    <details class="pref-disclosure">
-      <summary>{{.T "app.shortcuts.title"}}</summary>
-      <p class="hint">{{.T "app.shortcuts.hint"}}</p>
-      <div class="shortcut-list"></div>
-      <div class="shortcut-actions">
-        <button type="button" class="fld" data-shortcut-reset>{{.T "app.shortcuts.reset"}}</button>
-        <button type="submit" class="fld primary">{{.T "app.save"}}</button>
-      </div>
-    </details>
   </form>
 
   <form method="post" action="/prefs" class="prefs-row desk-density">

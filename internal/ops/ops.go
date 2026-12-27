@@ -449,7 +449,7 @@ func setItemField(it *model.Item, field string, raw json.RawMessage, icons IconS
 			it.URLs = &model.ItemURLs{WAN: *value}
 		}
 		return changed(old == *value), nil
-	case "name", "url", "icon", "desc", "aiNote":
+	case "name", "url", "icon", "cardStyle", "desc", "aiNote":
 		var s string
 		if err := decode(raw, &s); err != nil {
 			return nil, err
@@ -464,6 +464,12 @@ func setItemField(it *model.Item, field string, raw json.RawMessage, icons IconS
 		case "url":
 			warn = changed(it.URL == s)
 			it.URL = s
+		case "cardStyle":
+			if !model.ValidCardStyle(s) {
+				return nil, fieldErr{"cardStyle", errors.New("大卡背景无效")}
+			}
+			warn = changed(it.CardStyle == s)
+			it.CardStyle = s
 		case "icon":
 			if err := checkIconName(icons, it.ID, s); err != nil {
 				return nil, err

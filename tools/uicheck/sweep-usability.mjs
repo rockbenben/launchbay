@@ -75,7 +75,8 @@ try {
     assert.equal(await run(`document.querySelector('.bookmark-header h1').offsetHeight > 1`), false);
     assert.deepEqual(await run(`[...document.querySelectorAll('[data-item="it-tiles-1-1"] .tag')]
       .filter(t => t.offsetHeight).map(t => t.textContent)`), ['常用']);
-    const shortcuts = await run(`[...document.querySelectorAll('.desk-poster')].map(a => a.href)`);
+    assert.equal(await run(`!!document.querySelector('.desk-posters,.shortcut-settings')`), false);
+    const shortcuts = await run(`[...document.querySelectorAll('.feat-row [data-item]')].map(li => li.dataset.item)`);
     assert.equal(shortcuts.length, 4);
     assert.equal(new Set(shortcuts).size, shortcuts.length);
     assert.equal(await run(`!!document.querySelector('.desk-tabs')`), true);
@@ -219,11 +220,11 @@ try {
     await run(`fetch('/prefs', {method:'POST', body:new URLSearchParams({view:'${view}'})})`);
     await home();
     assert.equal(await waitFor(c, `document.body.dataset.profileView === '${view}' &&
-      document.querySelectorAll('.desk-poster').length === 4 && !!document.querySelector('.desk-tools')`), true);
-    assert.equal(await run(`document.querySelector('.desk-posters').offsetWidth === document.querySelector('main').clientWidth`), true);
-    await ev(`document.querySelector('.poster-edit').click()`);
-    assert.equal(await run(`document.querySelector('.inline-edit .artwork').open &&
-      document.querySelector('.inline-edit input[name=name]').value === document.querySelector('.desk-poster b').textContent`), true);
+      document.querySelectorAll('.feat-row [data-art]').length === 4 && !!document.querySelector('.desk-tools')`), true);
+    assert.equal(await run(`document.querySelector('.feat').offsetWidth === document.querySelector('main').clientWidth`), true);
+    await ev(`document.querySelector('.feat-row .pencil').click()`);
+    assert.equal(await run(`!!document.querySelector('#lb-card-style') &&
+      document.querySelector('.inline-edit input[name=name]').value === document.querySelector('.feat-card b').textContent`), true);
     await pressEscape();
     assert.equal(await run(`!document.querySelector('.inline-edit')`), true);
   }
@@ -237,28 +238,6 @@ try {
   await ev(`document.getElementById('lb-prefs-open').click()`);
   await waitFor(c, `!!document.querySelector('#lb-prefs #prefs-pane-look > .prefs-row')`, 8000);
   await checkSettingsSpacing();
-  const openCards = async () => {
-    await ev(`document.querySelector('.shortcut-settings summary').click()`);
-    assert.equal(await waitFor(c, `document.querySelectorAll('.shortcut-slot select').length === 4 &&
-      document.querySelector('.shortcut-slot select').offsetWidth > 0`), true);
-  };
-  await openCards();
-  const cardNames = `[...document.querySelectorAll('.desk-poster b')].map(b => b.textContent)`;
-  const automatic = await run(cardNames);
-  await ev(`document.querySelector('.shortcut-slot button:last-child').click();
-    document.querySelector('.shortcut-actions [type=submit]').click()`);
-  assert.equal(await waitFor(c, `!!document.body.dataset.shortcuts`), true);
-  assert.deepEqual((await run(cardNames)).slice(0, 2), [automatic[1], automatic[0]]);
-  await home();
-  assert.deepEqual((await run(cardNames)).slice(0, 2), [automatic[1], automatic[0]]);
-  await ev(`document.getElementById('lb-prefs-open').click()`);
-  assert.equal(await waitFor(c, `!!document.querySelector('.shortcut-settings summary')`), true);
-  await openCards();
-  await ev(`document.querySelector('[data-shortcut-reset]').click();
-    document.querySelector('.shortcut-actions [type=submit]').click()`);
-  assert.equal(await waitFor(c, `document.body.dataset.shortcuts === ''`), true);
-  assert.deepEqual(await run(cardNames), automatic);
-  console.log('PASS shortcut order persists across reload and resets to automatic');
   for (const position of ['header', 'center']) {
     const option = `document.querySelector('#lb-prefs button[name=searchPosition][value=${position}]')`;
     await ev(`${option}.click()`);
@@ -270,7 +249,7 @@ try {
     const option = `document.querySelector('button[name=desktopDensity][value=${density}]')`;
     await ev(`${option}.click()`);
     assert.equal(await waitFor(c, `${option}.getAttribute('aria-pressed') === 'true'`), true);
-    assert.equal(await run(`document.querySelector('.desk-poster').offsetHeight === 120`), density === 'compact');
+    assert.equal(await run(`document.querySelector('.feat-card').offsetHeight === 120`), density === 'compact');
   }
   const tabs = 'form[action="/prefs/tabs"]';
   const itemLink = 'main a.card[href]';
@@ -287,7 +266,7 @@ try {
   await ev(`${selectTabs(nextTabs)}.click()`);
   assert.equal(await waitFor(c, `${selectTabs(nextTabs)}.getAttribute('aria-pressed') === 'true'`), true);
   assert.equal(await run(`document.querySelector('${itemLink}').target`), nextTabs === '1' ? '_blank' : '');
-  assert.equal(await run(`document.querySelector('.desk-poster').target`), nextTabs === '1' ? '_blank' : '');
+  assert.equal(await run(`document.querySelector('a.feat-card').target`), nextTabs === '1' ? '_blank' : '');
   await ev(`${selectTabs(currentTabs)}.click()`);
   assert.equal(await waitFor(c, `${selectTabs(currentTabs)}.getAttribute('aria-pressed') === 'true'`), true);
   console.log('PASS bookmark tab settings update links only after saving');

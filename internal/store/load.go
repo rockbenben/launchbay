@@ -252,6 +252,8 @@ type profileJSON struct {
 	// Admin 是升级前那一格。它被**记下来却不用**——下一次写盘时它自然消失，
 	// 档案自己就迁移完了。指针只是为了在 JSON 里占一个位置让解码器认得它。
 	Admin *bool `json:"admin"`
+	// Ignore retired shortcut pins when loading an existing profile.
+	LegacyShortcuts string `json:"shortcuts"`
 }
 
 func decodeProfile(path string, data []byte) (*model.Profile, error) {
