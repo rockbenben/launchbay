@@ -267,6 +267,7 @@
   "app.tags.title": "Tagga questi %d segnalibri",
   "app.tags.label": "Tag",
   "app.tags.replace": "Il salvataggio sostituisce i tag dei preferiti selezionati.",
+  "app.tags.create": "Seleziona o crea un tag",
   "app.tags.ph": "Separateli con spazi o virgole",
   "app.tags.empty": "I tag sono vuoti. Scrivine almeno uno.",
   "app.keys.aria": "Scorciatoie da tastiera",

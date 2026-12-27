@@ -267,6 +267,7 @@
   "app.tags.title": "Marquez ces %d favoris",
   "app.tags.label": "Balises",
   "app.tags.replace": "L’enregistrement remplace les étiquettes des favoris sélectionnés.",
+  "app.tags.create": "Choisir ou créer une étiquette",
   "app.tags.ph": "Séparez-les par des espaces ou des virgules",
   "app.tags.empty": "Les balises sont vides. Écrivez-en au moins un.",
   "app.keys.aria": "Raccourcis clavier",

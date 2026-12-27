@@ -267,6 +267,7 @@
   "app.tags.title": "Marque estes %d favoritos",
   "app.tags.label": "Etiquetas",
   "app.tags.replace": "Ao salvar, as tags dos favoritos selecionados serão substituídas.",
+  "app.tags.create": "Selecionar ou criar uma tag",
   "app.tags.ph": "Separe-os com espaços ou vírgulas",
   "app.tags.empty": "As tags estão vazias. Escreva pelo menos um.",
   "app.keys.aria": "Atalhos de teclado",

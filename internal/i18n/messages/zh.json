@@ -267,6 +267,7 @@
   "app.tags.title": "给这 %d 条打标签",
   "app.tags.label": "标签",
   "app.tags.replace": "保存后将替换所选书签的原有标签。",
+  "app.tags.create": "选择或新建标签",
   "app.tags.ph": "用空格或逗号分开写",
   "app.tags.empty": "标签是空的，先写一个。",
   "app.keys.aria": "快捷键",

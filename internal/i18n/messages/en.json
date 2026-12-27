@@ -267,6 +267,7 @@
   "app.tags.title": "Tag these %d bookmarks",
   "app.tags.label": "Tags",
   "app.tags.replace": "Saving replaces the selected bookmarks’ existing tags.",
+  "app.tags.create": "Select or create a tag",
   "app.tags.ph": "Separate them with spaces or commas",
   "app.tags.empty": "The tags are empty. Write at least one.",
   "app.keys.aria": "Keyboard shortcuts",

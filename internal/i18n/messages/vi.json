@@ -267,6 +267,7 @@
   "app.tags.title": "Gắn thẻ các dấu trang %d này",
   "app.tags.label": "Thẻ",
   "app.tags.replace": "Khi lưu, các thẻ hiện có của dấu trang đã chọn sẽ bị thay thế.",
+  "app.tags.create": "Chọn hoặc tạo thẻ",
   "app.tags.ph": "Phân tách chúng bằng dấu cách hoặc dấu phẩy",
   "app.tags.empty": "Các thẻ trống. Viết ít nhất một.",
   "app.keys.aria": "Phím tắt",

@@ -896,6 +896,14 @@ body:not([data-profile-view=dense],[data-profile-view=wall]) #main-content>secti
 .sheet:is(.bulk-tags,.bulk-delete,.bulk-move){width:min(460px,calc(100vw - 28px));padding:24px;gap:18px}
 body:has(.sel-mark,.sheet:not([hidden])) #lb-banner.multi-hint{display:none}
 .tag-choices{display:flex;gap:6px;flex-wrap:wrap;overflow:auto;max-height:144px}
+.tag-entry{display:flex;align-items:center;gap:6px}
+.tag-entry input.fld{flex:1;min-width:0}
+.tag-entry button{flex:none;width:44px;height:44px;border-radius:50%;font-size:23px;padding:0;
+  background:var(--ink);color:var(--paper);border:none;cursor:pointer}
+.tag-entry button:disabled{background:var(--surface);color:var(--ink2);cursor:default}
+.tag-editor .tag-choices{max-height:94px;margin-top:3px}
+.tag-editor .tag-choices button{font-size:14px;padding-inline:12px;cursor:pointer;max-width:100%}
+.tag-editor .tag-choices button[aria-pressed=true]::after{content:" ×";font-size:16px}
 .tag-choices:empty{display:none}
 .tag-choices button{background:var(--surface);color:var(--ink);border:0;border-radius:22px;min-block-size:44px;padding:6px 16px;overflow-wrap:anywhere}
 .tag-choices button[aria-pressed=true]{background:var(--ink);color:var(--paper)}

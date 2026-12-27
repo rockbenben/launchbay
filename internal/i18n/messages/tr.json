@@ -267,6 +267,7 @@
   "app.tags.title": "Bu %d yer imini etiketleyin",
   "app.tags.label": "Etiketler",
   "app.tags.replace": "Kaydettiğinizde seçili yer imlerinin mevcut etiketleri değiştirilir.",
+  "app.tags.create": "Etiket seç veya oluştur",
   "app.tags.ph": "Bunları boşluk veya virgülle ayırın",
   "app.tags.empty": "Etiketler boş. En az bir tane yazın.",
   "app.keys.aria": "Klavye kısayolları",

@@ -266,6 +266,7 @@
   "app.tags.title": "給這 %d 條打標籤",
   "app.tags.label": "標籤",
   "app.tags.replace": "儲存後會取代所選書籤的原有標籤。",
+  "app.tags.create": "選擇或新增標籤",
   "app.tags.ph": "用空格或逗號分開寫",
   "app.tags.empty": "標籤是空的，先寫一個。",
   "app.keys.aria": "快捷鍵",

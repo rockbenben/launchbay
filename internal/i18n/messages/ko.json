@@ -267,6 +267,7 @@
   "app.tags.title": "이 %d 북마크에 태그를 지정하세요.",
   "app.tags.label": "태그",
   "app.tags.replace": "저장하면 선택한 북마크의 기존 태그가 교체됩니다.",
+  "app.tags.create": "태그 선택 또는 만들기",
   "app.tags.ph": "공백이나 쉼표로 구분하세요.",
   "app.tags.empty": "태그가 비어 있습니다. 최소한 하나 이상 작성하십시오.",
   "app.keys.aria": "키보드 단축키",

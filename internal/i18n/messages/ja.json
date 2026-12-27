@@ -267,6 +267,7 @@
   "app.tags.title": "これらの %d ブックマークにタグを付けます",
   "app.tags.label": "タグ",
   "app.tags.replace": "保存すると、選択したブックマークのタグが置き換わります。",
+  "app.tags.create": "タグを選択または作成",
   "app.tags.ph": "スペースまたはカンマで区切ってください",
   "app.tags.empty": "タグが空です。少なくとも 1 つ書いてください。",
   "app.keys.aria": "キーボードショートカット",

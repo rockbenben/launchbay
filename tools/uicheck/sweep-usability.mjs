@@ -417,12 +417,18 @@ try {
   `);
   await addAddress(bareAddress);
   assert.equal(await run(`document.activeElement.id === 'lb-wan' && !!document.getElementById('lb-wan-error').textContent`), true);
-  await ev(`document.getElementById('lb-wan').value = ''`);
+  await ev(`document.getElementById('lb-wan').value = '';
+    document.getElementById('lb-tags').value = 'Reading list, Docs，Docs';
+    document.getElementById('lb-tags').dispatchEvent(new Event('input'));
+    document.querySelector('#lb-sheet .tag-entry button').click()`);
   await addAddress(bareAddress);
   assert.equal(await waitFor(c, `!!document.querySelector('main a[href="${srv}/healthz"]')`), true);
 
   await ev(`document.querySelector('main button.pencil').click()`);
   assert.equal(await run(`!document.querySelector('.inline-edit .wan-address').open`), true);
+  assert.deepEqual(await run(`[...document.querySelectorAll('.inline-edit .tag-choices [aria-pressed=true]')].map(b => b.textContent)`), ['Reading list', 'Docs']);
+  await ev(`document.querySelector('.inline-edit .tag-choices button').click();
+    document.getElementById('lb-edit-tags').value = 'New tag'`);
   await ev("document.querySelector('.inline-edit .danger').click()");
   assert.equal(await run("document.querySelector('.inline-edit .primary').disabled && !!document.querySelector('.inline-edit .armed')"), true);
   await ev("document.querySelector('.inline-edit .cancel').click()");
@@ -450,6 +456,7 @@ try {
     document.querySelector('.inline-edit input[name=name]').value === 'Edited bookmark'`), true);
   await ev(`window.fetch = window.originalEditFetch; document.querySelector('.inline-edit button[type=submit]').click()`);
   assert.equal(await waitFor(c, `document.querySelector('main a[href="https://example.test/docs"] b')?.textContent === 'Edited bookmark'`), true);
+  assert.equal(await run(`document.querySelector('main li[data-item]').dataset.tags.trim()`), 'Docs\nNew tag');
   console.log('PASS first-bookmark and import entry points, address completion, and recoverable edit errors');
 
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });

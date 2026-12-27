@@ -304,6 +304,7 @@
     wanErr.textContent = '';
     fTitle.value = '';
     fDesc.value = '';
+    addTags.reset();
     fNewGroup.value = '';
     iconTouched = false;
     iconChoices([]);
@@ -326,6 +327,7 @@
     if (sheet.hidden) sheetOpener = document.activeElement;
     sheet.hidden = false;
     if (reset) resetSheetForm(gid);
+    addTags.load();
     syncTrap();
     say('');
     fUrl.focus();
@@ -789,6 +791,83 @@
     ]);
   }
 
+  const cardTags = li => (li.dataset.tags || '').split('\n').filter(Boolean);
+  const knownTags = new Set([...document.querySelectorAll('main li[data-tags]')].flatMap(cardTags));
+  function rememberTags(groups) {
+    for (const group of groups) {
+      for (const item of group.items || []) for (const tag of item.tags || []) knownTags.add(tag);
+    }
+  }
+
+  // Keep selected values separate from the draft so imported multi-word tags stay intact.
+  function tagEditor(id) {
+    const input = el('input', { id, type: 'text', class: 'fld', autocomplete: 'off',
+      placeholder: T('app.tags.create'), enterkeyhint: 'done' });
+    const add = el('button', { type: 'button', text: '+', 'aria-label': T('app.tags.create') });
+    const choices = el('div', { class: 'tag-choices' });
+    const field = el('div', { class: 'fld-group tag-editor' }, [
+      el('label', { for: id, text: T('app.tags.label') }),
+      el('div', { class: 'tag-entry' }, [input, add]), choices,
+    ]);
+    let selected = [];
+    const drafts = () => input.value.split(/[,，]/).map(t => t.trim()).filter(Boolean);
+    const value = () => [...selected, ...new Set(drafts().filter(t => !selected.includes(t)))];
+    function render() {
+      const query = input.value.trim().toLowerCase();
+      add.disabled = !drafts().length;
+      const chosen = new Set(selected);
+      const buttons = [];
+      for (const tag of new Set([...selected, ...knownTags])) {
+        const active = chosen.has(tag);
+        if (!active && !tag.toLowerCase().includes(query)) continue;
+        const button = el('button', { type: 'button', 'aria-pressed': String(active), text: tag });
+        button.addEventListener('click', () => {
+          const keyboard = button.matches(':focus-visible');
+          if (active) selected = selected.filter(t => t !== tag);
+          else selected.push(tag);
+          if (!active || input.value.trim() === tag) input.value = '';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          if (keyboard) input.focus();
+        });
+        buttons.push(button);
+      }
+      choices.replaceChildren(...buttons);
+      choices.scrollTop = 0;
+    }
+    function commit() {
+      selected = value();
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    }
+    input.addEventListener('input', render);
+    add.addEventListener('click', commit);
+    input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || composing(e)) return;
+      e.preventDefault();
+      commit();
+    });
+    function reset(tags = []) {
+      selected = [...tags];
+      input.value = '';
+      render();
+    }
+    function load(groups) {
+      if (groups) {
+        rememberTags(groups);
+        render();
+      }
+      if (!groups && new URLSearchParams(location.search).has('q')) {
+        readProfileData().then(cur => {
+          rememberTags(cur.data.groups);
+          if (field.isConnected) render();
+        }).catch(() => {}); // Offline searches can still use the tags in the rendered results.
+      }
+    }
+    return { field, value, reset, load };
+  }
+
+  const addTags = tagEditor('lb-tags');
   const addPreview = makeCardPreview();
   let addSiteIcon;
   const refreshAddPreview = () => addPreview.update({
@@ -824,7 +903,7 @@
       fNewGroupLabel,
       fGroupShapeWrap,
       el('label', { text: T('app.field.desc') }, [fDesc]),
-      addWAN,
+      addTags.field, addWAN,
     ]),
     status,
     el('div', { class: 'sheet-actions editor-actions' }, [
@@ -2665,6 +2744,8 @@
     const value = { id: slug(url, true), name, url };
     if (wan) value.urls = { wan };
     if (fDesc.value.trim()) value.desc = fDesc.value.trim();
+    const tags = addTags.value();
+    if (tags.length) value.tags = tags;
     if (fIcon.value) value.icon = fIcon.value;
     const g = groupOpsAndTarget();
     if (g.err) { say(g.err, 'bad'); return; }
@@ -2684,6 +2765,8 @@
       // 摘/挂 inert 的地方——于是离线存完一条之后整页永久 inert：点不动、
       // Tab 也进不去，只能刷新。在线那一支（下面）一直记得调它。
       if (keepOpen) {
+        for (const tag of tags) knownTags.add(tag);
+        addTags.reset();
         for (const f of [fUrl, fWan, fTitle, fDesc]) f.value = '';
         addSiteIcon.syncDownload();
         refreshAddPreview();
@@ -2730,6 +2813,8 @@
       }
       if (keepOpen) {
         savedKeepOpen = true;
+        for (const tag of tags) knownTags.add(tag);
+        addTags.reset();
         for (const f of [fUrl, fWan, fTitle, fDesc]) f.value = '';
         iconTouched = false;
         iconChoices([]);
@@ -2760,6 +2845,8 @@
           return;
         }
         clearAddQuery();
+        for (const tag of tags) knownTags.add(tag);
+        addTags.reset();
         for (const f of [fUrl, fWan, fTitle, fDesc]) f.value = '';
         iconTouched = false;
         iconChoices([]);
@@ -2824,6 +2911,7 @@
     fUrl.value = value.url;
     fTitle.value = value.name;
     fDesc.value = value.desc || '';
+    addTags.reset(value.tags);
     fWan.value = value.urls?.wan || '';
     addWAN.open = !!fWan.value;
     iconTouched = true;
@@ -2868,6 +2956,7 @@
       pickShape(group?.layout || 'tiles');
       syncGroupFields();
     }
+    if (cur) rememberTags(cur.data.groups);
     fillPendingForm(entry.value);
     if (warning || entry.issue) say(warning || T(entry.issue), 'warn');
     fGroup.focus();
@@ -3630,6 +3719,7 @@
       url: li.dataset.addrLan ?? itemURL(li),
       urls: { wan: li.dataset.addrWan },
       desc,
+      tags: cardTags(li),
       icon: li.dataset.iconName,
     };
   }
@@ -4179,6 +4269,9 @@
     const itemPath = `groups/${gid}/items/${item.id}`;
     const f = (k, v) => el('input', { type: 'text', class: 'fld', name: k, value: v, autocomplete: 'off' });
     const n = f('name', name), d = f('desc', desc), u = f('url', url), w = f('urls/wan', wan);
+    const editTags = tagEditor('lb-edit-tags');
+    editTags.reset(item.tags);
+    editTags.load(groups);
     d.placeholder = T('app.ph.desc');
     u.id = 'lb-edit-url';
     u.inputMode = w.inputMode = 'url';
@@ -4314,6 +4407,9 @@
           const nextName = n.value.trim() || name;
           if (nextName !== name) fields.name = nextName;
           if (d.value !== desc) fields.desc = d.value;
+          const tags = editTags.value();
+          const original = item.tags || [];
+          if (tags.length !== original.length || tags.some((t, i) => t !== original[i])) fields.tags = tags;
           const nextWAN = readWAN(w, editWAN, wanError, wan);
           if (nextWAN === null) return;
           if (nextURL !== url) fields.url = nextURL;
@@ -4351,7 +4447,7 @@
         editorFields(n, gs),
         addressField(u, addressError),
         el('label', { text: T('app.field.desc') }, [d]),
-        editWAN,
+        editTags.field, editWAN,
       ]),
       feedback, undo,
       el('div', { class: 'row editor-actions' }, [del, save, cancel]),
@@ -4635,7 +4731,7 @@
     };
     input.addEventListener('input', refresh);
     // Offer only values that round-trip through the existing tag separators.
-    const existing = new Set(picked.flatMap(li => (li.dataset.tags || '').split('\n')));
+    const existing = new Set(picked.flatMap(cardTags));
     for (const tag of existing) {
       if (!tag || /[\s,，]/.test(tag)) continue;
       choices.append(el('button', {

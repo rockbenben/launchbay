@@ -267,6 +267,7 @@
   "app.tags.title": "Tandai penanda %d ini",
   "app.tags.label": "Tag",
   "app.tags.replace": "Menyimpan akan mengganti tag yang ada pada markah terpilih.",
+  "app.tags.create": "Pilih atau buat tag",
   "app.tags.ph": "Pisahkan dengan spasi atau koma",
   "app.tags.empty": "Tagnya kosong. Tulis setidaknya satu.",
   "app.keys.aria": "Pintasan keyboard",

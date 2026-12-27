@@ -14,7 +14,7 @@ try {
   await goHome(browser, srv, login);
   await ev(
     "localStorage.setItem('lb-queue-dad', JSON.stringify([{at:Date.now(),gid:'tiles-1',ops:[],value:" +
-    JSON.stringify({ id: 'queued-recovery', name: 'Original title', url, desc: 'Original notes',
+    JSON.stringify({ id: 'queued-recovery', name: 'Original title', url, desc: 'Original notes', tags: ['Reading list'],
       urls: { wan: 'https://example.org/public' } }) + "}]));");
   await goHome(browser, srv, login);
 
@@ -53,6 +53,7 @@ try {
   assert.ok(await waitFor(browser, `!document.querySelector('#lb-sheet').hidden &&
     document.querySelector('#lb-title').value === 'Original title' &&
     document.querySelector('#lb-desc').value === 'Original notes' &&
+    document.querySelector('#lb-sheet .tag-editor [aria-pressed=true]')?.textContent === 'Reading list' &&
     document.querySelector('#lb-wan').value === 'https://example.org/public' &&
     document.querySelector('#lb-url').value === ${JSON.stringify(url)}`),
     'Continue editing must restore the original inputs');
@@ -86,6 +87,7 @@ try {
   assert.equal(saved.length, 1);
   assert.equal(saved[0].name, 'Edited title');
   assert.equal(saved[0].desc, 'Original notes');
+  assert.deepEqual(saved[0].tags, ['Reading list']);
   assert.ok(items.some((item) => item.name === 'Concurrent edit'));
   process.stdout.write('PASS offline queue conflict retains and saves the original inputs\n');
 

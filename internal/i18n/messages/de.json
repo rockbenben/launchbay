@@ -267,6 +267,7 @@
   "app.tags.title": "Markieren Sie diese %d Lesezeichen",
   "app.tags.label": "Schlagworte",
   "app.tags.replace": "Speichern ersetzt die Tags der ausgewählten Lesezeichen.",
+  "app.tags.create": "Tag auswählen oder erstellen",
   "app.tags.ph": "Trennen Sie sie durch Leerzeichen oder Kommas",
   "app.tags.empty": "Die Tags sind leer. Schreiben Sie mindestens eine.",
   "app.keys.aria": "Tastaturkürzel",
