@@ -148,6 +148,7 @@ type Profile struct {
 	AddrLevel string `json:"addrLevel"`
 	// DesktopDensity 是分组视图的间距，沿用原字段名以兼容已有档案和备份。空值等同 compact。
 	DesktopDensity string `json:"desktopDensity"`
+	SearchPosition string `json:"searchPosition,omitempty"`
 	// PageTitle 是**这一页叫什么**（顶栏那行大字与浏览器标签页的前半），
 	// 与上面的 Title（**这是谁的那一份**）是两件事：一家人共用一台机器时，
 	// 「爸爸的台」回答的是"谁"，而这一页本身可以叫"我的书签"、"影音室"、

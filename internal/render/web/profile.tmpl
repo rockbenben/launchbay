@@ -13,7 +13,7 @@
 <style>{{.CSS}}</style>
 <link rel="stylesheet" href="{{.AppCSS}}">
 </head>
-<body data-profile-layout="{{.Profile.Layout}}"{{with .Profile.View}} data-profile-view="{{.}}"{{end}}{{if not .Profile.PageTitle}} data-default-title{{end}}{{with .Profile.DesktopDensity}} data-desktop-density="{{.}}"{{end}}{{with .AddrLevel}} data-addr-level="{{.}}"{{end}} data-profile="{{.Profile.ID}}" data-rev="{{.Rev}}" data-max-group-title="{{.MaxGroupTitleRunes}}"{{with .Add}} data-add="{{.}}" data-add-title="{{$.AddTitle}}"{{end}}>
+<body data-profile-layout="{{.Profile.Layout}}"{{with .Profile.View}} data-profile-view="{{.}}"{{end}}{{if not .Profile.PageTitle}} data-default-title{{end}}{{with .Profile.SearchPosition}} data-search-position="{{.}}"{{end}}{{with .Profile.DesktopDensity}} data-desktop-density="{{.}}"{{end}}{{with .AddrLevel}} data-addr-level="{{.}}"{{end}} data-profile="{{.Profile.ID}}" data-rev="{{.Rev}}" data-max-group-title="{{.MaxGroupTitleRunes}}"{{with .Add}} data-add="{{.}}" data-add-title="{{$.AddTitle}}"{{end}}>
 <a class="skip-link" href="#main-content">{{.T "common.skip"}}</a>
 <header class="bookmark-header">
   {{/* 顶栏这行大字是**这一页叫什么**（Profile.PageTitle，可在「页面名字」那一格里改），
@@ -560,6 +560,16 @@
         <button type="submit" name="theme" value="auto" aria-pressed="{{if eq .Profile.Theme "auto"}}true{{else}}false{{end}}" title="{{.T "prefs.theme.auto.title"}}">{{.T "profile.theme.auto"}}</button>
         <button type="submit" name="theme" value="dark" aria-pressed="{{if eq .Profile.Theme "dark"}}true{{else}}false{{end}}" title="{{.T "prefs.theme.dark.title"}}">{{.T "profile.theme.dark"}}</button>
         <button type="submit" name="theme" value="light" aria-pressed="{{if eq .Profile.Theme "light"}}true{{else}}false{{end}}" title="{{.T "prefs.theme.light.title"}}">{{.T "profile.theme.light"}}</button>
+      </div>
+    </div>
+  </form>
+
+  <form method="post" action="/prefs" class="prefs-row">
+    <div class="prefs-field">
+      <span class="prefs-label" id="prefs-position-label">{{.T "prefs.searchPosition"}}</span>
+      <div class="prefs-keys" role="group" aria-labelledby="prefs-position-label">
+        <button type="submit" name="searchPosition" value="center" aria-pressed="{{ne .Profile.SearchPosition "header"}}">{{.T "prefs.searchPosition.center"}}</button>
+        <button type="submit" name="searchPosition" value="header" aria-pressed="{{eq .Profile.SearchPosition "header"}}">{{.T "prefs.searchPosition.header"}}</button>
       </div>
     </div>
   </form>

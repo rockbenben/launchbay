@@ -459,6 +459,13 @@ a.feat-card:hover .ic-box,.feat-card:hover .ic-svg,a.feat-card:hover .ic-img,a.f
   .feat-card .ic-box .ic-svg,.feat-card .ic-box .ic-img{width:22px;height:22px}
   .feat-card .ic-box .ic{width:36px;height:36px;font-size:16px}
   .feat-card .host{font-size:12px}
+  [data-profile-view=wall] .feat{
+    margin-bottom:16px;padding-bottom:16px;
+    & .feat-row{grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))}
+    & .feat-card{grid-template-columns:minmax(0,1fr);gap:4px;min-height:0;padding:10px 12px}
+    & .feat-card :is(.ic-box,b,.host){grid-area:auto}
+    & .feat-card b{font-size:14px}
+  }
 }
 
 body.lb-layer-up{overflow:hidden}
@@ -618,6 +625,29 @@ body:not([data-profile-view=dense],[data-profile-view=wall]) #main-content>secti
   .bookmark-header .search{grid-area:3/1/4/-1;width:680px;max-width:100%;margin:auto;height:61px;border-radius:36px;
     padding-inline:17px 21px;box-shadow:0 6px 19px #37351c0b,0 2px 4px #37351c06}
   .bookmark-header .search input{font-size:17px;padding-inline:4px}
+  body[data-search-position=header] .bookmark-header{
+    grid-template-columns:auto auto minmax(0,1fr) fit-content(24%) auto auto;
+    margin-bottom:18px;
+    & .search{grid-area:1/3;width:min(100%,540px);height:44px;margin:0 auto;padding-inline:12px;box-shadow:none}
+    & .search input{font-size:15px}
+    & .desk-tabs{grid-area:1/4;column-gap:14px}
+    & .add{grid-area:1/5}
+    &>nav{grid-area:1/6}
+    & h1{margin-bottom:0}
+  }
+  [data-profile-view=wall] main{
+    column-gap:22px;
+    & .feat{padding:0;border:0;margin-bottom:24px}
+    & .feat-row{grid-template-columns:repeat(auto-fill,minmax(max(188px,(100% - 48px)/5),1fr))}
+    & .feat-card{min-height:84px;padding-block:10px;padding-inline-start:14px;gap:0 10px}
+    & section[data-gid]{border-top:2px solid var(--desk-text);padding-top:10px;margin-bottom:24px}
+    & section[data-gid]>h2{font-size:18px;margin:0 0 10px;gap:8px;color:var(--desk-text)}
+    & section[data-gid]>h2::before{width:12px;height:12px;border-radius:50%}
+    & :is(.tiles,.rows){gap:8px}
+    & .card{box-shadow:none;min-height:60px}
+    & .card b{font-size:15px}
+    & .card i{font-size:12px}
+  }
   .shell{grid-template-columns:minmax(0,1fr)}
   .shell:has(.desk-tools [aria-expanded=true]){grid-template-columns:206px minmax(0,1fr)}
   .shell:not(:has(.desk-tools)) .side{position:static}

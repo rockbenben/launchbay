@@ -1385,11 +1385,11 @@
         // 「留在浮层」在这里赢不了「立刻见效」：屏上没变化时，人不会去想"要不要刷新"，
         // 他会以为没保存成功，然后按第二遍——第二遍同样没变化。
         //
-        // 所以：**主题和桌面间距就地更新，其余重载**。重载后回到当前 URL（档案页或 /prefs），
+        // 所以：**主题、间距和搜索栏位置就地更新，其余重载**。重载后回到当前 URL（档案页或 /prefs），
         // 落在**新**的那一档视图上，这正是"按一下就生效"。
-        if (btn && btn.name === 'desktopDensity' && payload.desktopDensity) {
-          document.body.dataset.desktopDensity = payload.desktopDensity;
-          markPressed(form, payload.desktopDensity);
+        if (btn && ['desktopDensity', 'searchPosition'].includes(btn.name) && payload[btn.name]) {
+          document.body.dataset[btn.name] = payload[btn.name];
+          markPressed(form, payload[btn.name]);
           return;
         }
         if (btn && btn.name === 'theme' && payload.theme) {

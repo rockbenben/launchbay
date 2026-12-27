@@ -60,14 +60,15 @@ func (s *Server) handlePrefs(w http.ResponseWriter, r *http.Request) {
 	title, hasTitle := r.Form["title"]
 	view, hasView := r.Form["view"]
 	density, hasDensity := r.Form["desktopDensity"]
+	position, hasPosition := r.Form["searchPosition"]
 	addr, hasAddr := r.Form["addrLevel"]
 	lang, hasLang := r.Form["language"]
 	link, hasLink := r.Form["linkMode"]
-	hasProfilePrefs := hasTheme || hasLayout || hasTitle || hasView || hasAddr || hasDensity || hasLang
+	hasProfilePrefs := hasTheme || hasLayout || hasTitle || hasView || hasAddr || hasDensity || hasPosition || hasLang
 	if !hasProfilePrefs && !hasLink {
 		// "没说要改什么"不是"什么都不做然后成功"：那会让一个拼错的字段名
 		// 静默返回 303，而调用方以为改成了。
-		why := "要带 theme、layout、view、addrLevel、desktopDensity、language、linkMode 或 title 至少一个"
+		why := "要带 theme、layout、view、addrLevel、desktopDensity、searchPosition、language、linkMode 或 title 至少一个"
 		writeFieldErrors(w, http.StatusUnprocessableEntity, []fieldError{
 			{Kind: apierr.FieldInvalid, Field: "theme", Reason: why},
 			{Kind: apierr.FieldInvalid, Field: "layout", Reason: why},
@@ -75,6 +76,7 @@ func (s *Server) handlePrefs(w http.ResponseWriter, r *http.Request) {
 			{Kind: apierr.FieldInvalid, Field: "view", Reason: why},
 			{Kind: apierr.FieldInvalid, Field: "addrLevel", Reason: why},
 			{Kind: apierr.FieldInvalid, Field: "desktopDensity", Reason: why},
+			{Kind: apierr.FieldInvalid, Field: "searchPosition", Reason: why},
 			{Kind: apierr.FieldInvalid, Field: "language", Reason: why},
 			{Kind: apierr.FieldInvalid, Field: "linkMode", Reason: why},
 		})
@@ -101,6 +103,11 @@ func (s *Server) handlePrefs(w http.ResponseWriter, r *http.Request) {
 	if hasDensity && (len(density) != 1 || !model.ValidDesktopDensity(density[0])) {
 		writeFieldErrors(w, http.StatusUnprocessableEntity,
 			[]fieldError{{Kind: apierr.FieldInvalid, Field: "desktopDensity", Reason: "只能是 " + strings.Join(model.DesktopDensityValues, "|")}})
+		return
+	}
+	if hasPosition && (len(position) != 1 || !model.ValidSearchPosition(position[0])) {
+		writeFieldErrors(w, http.StatusUnprocessableEntity,
+			[]fieldError{{Kind: apierr.FieldInvalid, Field: "searchPosition", Reason: "只能是 " + strings.Join(model.SearchPositionValues, "|")}})
 		return
 	}
 	// addrLevel 与 view 同一条纪律：枚举里没有空串，留空是"没选过"（读侧形状），
@@ -165,6 +172,9 @@ func (s *Server) handlePrefs(w http.ResponseWriter, r *http.Request) {
 		if hasDensity {
 			p.DesktopDensity = density[0]
 		}
+		if hasPosition {
+			p.SearchPosition = position[0]
+		}
 		if hasAddr {
 			p.AddrLevel = addr[0]
 		}
@@ -219,7 +229,7 @@ func (s *Server) handlePrefsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// 档案整个没了（会话指着一个已删的档案）→ 回选择页，那里会重新列一遍。
-	// **坏档不挡**：改台面偏好只写 profile.json 的 theme/view/layout/addrLevel/desktopDensity/
+	// **坏档不挡**：改台面偏好只写 profile.json 的 theme/view/layout/addrLevel/desktopDensity/searchPosition/
 	// pageTitle/language，而坏档正是最需要改排版看看的时候。
 	if _, err := s.deps.Store.LoadProfile(id); errors.Is(err, store.ErrNotFound) {
 		redirectPicker(w)
@@ -250,7 +260,7 @@ func (s *Server) handlePrefsPage(w http.ResponseWriter, r *http.Request) {
 // **为什么不在 /prefs 里一起办**：那几个字段落在 bookmarks.json 的分组上，
 // 属于书签数据——快照、审计线、rev 三道闸一道都不能少，所以它走
 // `applyBatch`（与 POST /api/v1/batch 同一个落点，`/import/apply` 也是这么走的）。
-// `/prefs` 保存档案或浏览器的台面偏好，混进来的话它那句"八格至少给一个"
+// `/prefs` 保存档案或浏览器的台面偏好，混进来的话它那句"九格至少给一个"
 // 就会开始管到不属于它的东西，而 422 的字段名也就再也不能当"这一格写错"读。
 //
 // **档案不接受申报**：与 /revert、/history、/prefs 同一族，档案从会话推导。
@@ -557,7 +567,7 @@ func prefsTab(r *http.Request) string {
 // **为什么不并进 `POST /prefs` 的字段名单**：那一条是 urlencoded 的台面偏好表单，
 // 落点是 profile.json（改完不产生 rev、不做快照）；而 `openInNewTab` 住在**书签文档**
 // 里——它跟着导出走，改它要过 rev 与快照，能在「回退」里退回来。两族落点不同，
-// 混在一处会让那句「八格至少给一个」开始管到不属于它的东西。
+// 混在一处会让那句「九格至少给一个」开始管到不属于它的东西。
 func (s *Server) applyPrefsOps(w http.ResponseWriter, r *http.Request, id string, opList []ops.Op) {
 	out, err := s.applyBatch(id, id, "web", nil, opList)
 	if err != nil {

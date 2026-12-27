@@ -591,3 +591,55 @@ func TestDesktopDensityPreferences(t *testing.T) {
 		check(tc.want)
 	}
 }
+
+func TestSearchPositionPreferences(t *testing.T) {
+	s, h := setup(t)
+	cookie := loginCookie(t, h, "dad", "1234")
+	check := func(want string) {
+		t.Helper()
+		p, err := s.LoadProfile("dad")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.SearchPosition != want {
+			t.Fatalf("searchPosition = %q, want %q", p.SearchPosition, want)
+		}
+	}
+	check("")
+	for _, body := range []string{"searchPosition=header", "theme=light"} {
+		if rec := postForm(h, "/prefs", body, cookie); rec.Code != 303 {
+			t.Fatalf("%s: %d %s", body, rec.Code, rec.Body.String())
+		}
+		check("header")
+	}
+	for _, v := range []string{"", "invalid", "center&searchPosition=header"} {
+		if rec := postForm(h, "/prefs", "searchPosition="+v, cookie); rec.Code != 422 || !strings.Contains(rec.Body.String(), "searchPosition") {
+			t.Fatalf("%s: %d %s", v, rec.Code, rec.Body.String())
+		}
+		check("header")
+	}
+	settings := backupOf(t, h, "/api/v1/backup?profile=dad", cookie)["settings"].(map[string]any)
+	if settings["searchPosition"] != "header" {
+		t.Fatal(settings)
+	}
+	if rec := postForm(h, "/prefs", "searchPosition=center", cookie); rec.Code != 303 {
+		t.Fatal(rec.Code)
+	}
+	check("center")
+	for _, tc := range []struct {
+		settings string
+		code     int
+		want     string
+	}{
+		{`{"theme":"dark"}`, 200, "center"},
+		{`{"searchPosition":"invalid"}`, 422, "center"},
+		{`{"searchPosition":"header"}`, 200, "header"},
+		{`{"searchPosition":""}`, 200, ""},
+	} {
+		body := `{"kind":"launchbay-backup","version":1,"profile":"dad","settings":` + tc.settings + "}"
+		if rec := post(h, "/api/v1/restore", body, cookie, ""); rec.Code != tc.code {
+			t.Fatalf("%s: %d %s", body, rec.Code, rec.Body.String())
+		}
+		check(tc.want)
+	}
+}

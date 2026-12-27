@@ -216,6 +216,13 @@ try {
   await ev(`document.getElementById('lb-prefs-open').click()`);
   await waitFor(c, `!!document.querySelector('#lb-prefs #prefs-pane-look > .prefs-row')`, 8000);
   await checkSettingsSpacing();
+  for (const position of ['header', 'center']) {
+    const option = `document.querySelector('#lb-prefs button[name=searchPosition][value=${position}]')`;
+    await ev(`${option}.click()`);
+    assert.equal(await waitFor(c, `document.body.dataset.searchPosition === '${position}' && ${option}.getAttribute('aria-pressed') === 'true'`), true);
+    assert.equal(await run(`document.querySelector('.bookmark-header .search').getBoundingClientRect().top <
+      document.querySelector('.desk-brand').getBoundingClientRect().bottom`), position === 'header');
+  }
   for (const density of ['comfortable', 'compact']) {
     const option = `document.querySelector('button[name=desktopDensity][value=${density}]')`;
     await ev(`${option}.click()`);

@@ -32,9 +32,9 @@ func Test面板里每一张prefs表单恰好一个字段名(t *testing.T) {
 	html := string(mustPrefs(t, s, "dad"))
 
 	forms := prefsFormRE.FindAllStringSubmatch(html, -1)
-	// 八张：页面名字/排列方式/第二行/分组列表的位置/主题/桌面布局/界面语言/书签地址模式。少一张就是有一格在面板上画不出来。
-	if len(forms) != 8 {
-		t.Fatalf("面板里有 %d 张 POST /prefs 的表单，要 8 张（页面名字/排列方式/第二行/分组列表的位置/主题/桌面布局/界面语言/书签地址模式）", len(forms))
+	// 九张：页面名字/排列方式/第二行/分组列表的位置/主题/桌面布局/搜索栏/界面语言/书签地址模式。少一张就是有一格在面板上画不出来。
+	if len(forms) != 9 {
+		t.Fatalf("面板里有 %d 张 POST /prefs 的表单，要 9 张（页面名字/排列方式/第二行/分组列表的位置/主题/桌面布局/搜索栏/界面语言/书签地址模式）", len(forms))
 	}
 	for i, f := range forms {
 		set := map[string]bool{}

@@ -47,8 +47,8 @@ func Test面板上的字段名与契约里收的那几格同集(t *testing.T) {
 	for k := range form.Schema.Properties {
 		want[k] = true
 	}
-	if len(want) != 8 {
-		t.Fatalf("契约里 /prefs 只有 %d 个字段，要 8 个：形状变了这条正在空转", len(want))
+	if len(want) != 9 {
+		t.Fatalf("契约里 /prefs 只有 %d 个字段，要 9 个：形状变了这条正在空转", len(want))
 	}
 
 	// 二、面板上的表单各叫什么。
