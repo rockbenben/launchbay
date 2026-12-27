@@ -3372,11 +3372,20 @@
       }
       link.addEventListener('click', e => { if (e.button === 0) recordBookmarkOpen(row); });
       link.addEventListener('auxclick', e => { if (e.button === 1) recordBookmarkOpen(row); });
-      return link;
+      const label = T('app.icon.change') + ' · ' + name;
+      const edit = el('button', { type: 'button', class: 'poster-edit', text: '✎', title: label, 'aria-label': label,
+        on: { click: () => {
+          editItem({ item: bookmarkFromCard(row), gid: groupOf(row).dataset.gid, li: row }, edit);
+          const artwork = openEdit.form.querySelector('.artwork');
+          artwork.open = true;
+          artwork.querySelector('summary').focus();
+        } },
+      });
+      return el('div', { class: 'desk-slot' }, [link, edit]);
     }));
     if (!posters.isConnected) main.prepend(posters);
   }
-  if (!$('.hits') && !body.matches('[data-profile-view=wall],[data-profile-view=dense]')) {
+  if (!$('.hits')) {
     const observer = new MutationObserver(renderPosters);
     for (const section of document.querySelectorAll('main section[data-gid]')) {
       observer.observe(section, { childList: true, subtree: true, attributeFilter: ['href', 'target', 'rel'] });
@@ -3393,7 +3402,7 @@
     ]);
     const tools = el('div', { class: 'desk-tools' });
     const main = $('#main-content');
-    const firstGroup = main.querySelector('section[data-gid]') || main.querySelector('.feat');
+    const firstGroup = main.querySelector('.feat, section[data-gid]');
     const prefs = $('#lb-prefs-open');
     const side = sideNav?.closest('.side');
     const home = tabs.firstElementChild;
@@ -3467,9 +3476,9 @@
       tabs.querySelector('details[open] summary')?.focus();
       close();
     });
-    if (firstGroup && !body.matches('[data-profile-view=wall],[data-profile-view=dense]')) {
+    if (firstGroup) {
       const title = T('app.desk.groups');
-      if (sideNav) {
+      if (sideNav && !body.matches('[data-profile-view=wall],[data-profile-view=dense]')) {
         const toggle = el('button', { type: 'button', text: title, 'aria-expanded': 'false' });
         toggle.addEventListener('click', () => {
           const expanded = toggle.getAttribute('aria-expanded') !== 'true';

@@ -210,6 +210,24 @@ try {
   await home();
   console.log('PASS live search fields, IME, group add focus, navigation and persisted quick theme');
   await screenshot('desktop-hint');
+  const pressEscape = async () => {
+    const key = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 };
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', ...key });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
+  };
+  for (const view of ['wall', 'dense', 'groups']) {
+    await run(`fetch('/prefs', {method:'POST', body:new URLSearchParams({view:'${view}'})})`);
+    await home();
+    assert.equal(await waitFor(c, `document.body.dataset.profileView === '${view}' &&
+      document.querySelectorAll('.desk-poster').length === 4 && !!document.querySelector('.desk-tools')`), true);
+    assert.equal(await run(`document.querySelector('.desk-posters').offsetWidth === document.querySelector('main').clientWidth`), true);
+    await ev(`document.querySelector('.poster-edit').click()`);
+    assert.equal(await run(`document.querySelector('.inline-edit .artwork').open &&
+      document.querySelector('.inline-edit input[name=name]').value === document.querySelector('.desk-poster b').textContent`), true);
+    await pressEscape();
+    assert.equal(await run(`!document.querySelector('.inline-edit')`), true);
+  }
+  console.log('PASS all D2 layouts retain shortcuts, group tools and source icon editing');
   // Both settings surfaces share a pane: spacing must separate the actual forms,
   // not just the outer container that holds the hidden panes.
   const checkSettingsSpacing = async () => {
@@ -388,11 +406,6 @@ try {
   assert.equal(await run(checkboxVisible), true);
   await ev(`document.querySelector('li[data-item] .pick-chk').click()`);
   assert.equal(await run(`document.querySelector('.pick-chk').getAttribute('aria-pressed')`), 'true');
-  const pressEscape = async () => {
-    const key = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 };
-    await send('Input.dispatchKeyEvent', { type: 'keyDown', ...key });
-    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
-  };
   for (const [index, exit] of [[0, 'Escape'], [1, 'cancel'], [2, 'cancel']]) {
     const opener = `.multibar button:nth-child(${index + 1})`;
     const bulkDialog = '.sheet[role="dialog"]:not([hidden])';
