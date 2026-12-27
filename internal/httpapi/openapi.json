@@ -91,7 +91,7 @@
         }
       }
     },
-    "/app.31f124d54cf5.js": {
+    "/app.8e54df759de5.js": {
       "get": {
         "summary": "⑤ 的应用脚本（内容指纹命名，immutable）",
         "x-credential": "none",
@@ -116,7 +116,7 @@
         }
       }
     },
-    "/app.06464ae1f8be.css": {
+    "/app.5b098bb550df.css": {
       "get": {
         "summary": "⑤/⑥ 的交互样式（内容指纹命名，immutable）",
         "x-credential": "none",

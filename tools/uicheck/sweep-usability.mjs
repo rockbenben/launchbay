@@ -82,10 +82,10 @@ try {
     const headerPalette = await run(`(() => {
       const style = selector => getComputedStyle(document.querySelector(selector));
       const header = style('.bookmark-header');
-      const dialog = style('#lb-sheet');
+      const surfaces = ['#lb-sheet', '#lb-prefs', '.cmdk', '.multibar', '.shell'].map(style);
       return {
         shared: ['--ink', '--ink2', '--surface', '--ring'].every(key =>
-          header.getPropertyValue(key) === dialog.getPropertyValue(key)),
+          header.getPropertyValue(key) && surfaces.every(s => header.getPropertyValue(key) === s.getPropertyValue(key))),
         badges: style('.link-mode').backgroundColor === style('.profmenu .badge').backgroundColor,
         search: style('.search-key').display === 'none' ||
           style('.search-key').backgroundColor === style('.profmenu .badge').backgroundColor,
@@ -192,6 +192,8 @@ try {
   const quickTheme = await run(`document.documentElement.dataset.theme`);
   await home();
   assert.equal(await run(`document.documentElement.dataset.theme`), quickTheme);
+  assert.equal(await run(`document.querySelector('meta[name="theme-color"]').content ===
+    getComputedStyle(document.documentElement).backgroundColor`), true);
   await ev(`
     const fetchOriginal = window.fetch;
     const button = document.getElementById('lb-theme-quick');

@@ -533,6 +533,8 @@
   };
   const paintThemeBtn = () => {
     themeBtn.replaceChildren(makeThemeIcon(isLightNow()));
+    const chrome = $('meta[name="theme-color"]');
+    if (chrome) chrome.content = getComputedStyle(document.documentElement).backgroundColor;
   };
   function setPageTheme(theme) {
     if (theme === 'auto') delete document.documentElement.dataset.theme;
