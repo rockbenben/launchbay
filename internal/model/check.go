@@ -236,6 +236,9 @@ var CardStyles = append(AutoCardStyles, "dots", "stripes", "grid", "rings", "pet
 var allowedCardStyle = valueSet(CardStyles)
 
 func ValidCardStyle(s string) bool {
+	if strings.HasPrefix(s, CardPhotoPrefix) {
+		return ValidCardPhoto(s)
+	}
 	if s == "" {
 		return true
 	}

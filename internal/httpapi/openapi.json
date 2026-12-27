@@ -91,7 +91,7 @@
         }
       }
     },
-    "/app.0f6e66a0b7bd.js": {
+    "/app.8472fec4ee78.js": {
       "get": {
         "summary": "⑤ 的应用脚本（内容指纹命名，immutable）",
         "x-credential": "none",
@@ -116,7 +116,7 @@
         }
       }
     },
-    "/app.20e90bd40a8a.css": {
+    "/app.f00987e4a5ba.css": {
       "get": {
         "summary": "⑤/⑥ 的交互样式（内容指纹命名，immutable）",
         "x-credential": "none",
@@ -3837,7 +3837,7 @@
           },
           "path": {
             "type": "string",
-            "description": "路径文法：groups/<gid>[/items[/<iid>]][/<field>]，**或**根级标量 <field>（只认 title/footer/openInNewTab/clock）。可 set 的字段是三张白名单：分组 title/layout/accent；条目 name/url/icon/desc/alias/tags/aiNote/cardStyle（单个大卡背景，sun、flower、arch、bars、wave、dots、stripes、grid、rings、petals、tiles、solid，可追加 #RRGGBB 底色，空串自动）；根级 title/footer/openInNewTab/clock。rev（并发判据本身）/groups（整表替换）/search、weather（对象且页面不渲染）一律拒，每种拒法有自己的理由 支持第六段 groups/<gid>/items/<iid>/urls/wan：仅 set，字符串 http/https 外网覆盖地址；空串移除 urls；urls/lan 不存在，主地址在 url。add 的条目可带 urls:{wan:\"https://...\"}，同样校验。"
+            "description": "路径文法：groups/<gid>[/items[/<iid>]][/<field>]，**或**根级标量 <field>（只认 title/footer/openInNewTab/clock）。可 set 的字段是三张白名单：分组 title/layout/accent；条目 name/url/icon/desc/alias/tags/aiNote/cardStyle（单个大卡背景，sun、flower、arch、bars、wave、dots、stripes、grid、rings、petals、tiles、solid，可追加 #RRGGBB 底色，空串自动 也可直接存 data:image/jpeg;base64, 开头的 JPEG（图片最大 64 KiB，宽高各不超过 800 像素），随书签导出。）；根级 title/footer/openInNewTab/clock。rev（并发判据本身）/groups（整表替换）/search、weather（对象且页面不渲染）一律拒，每种拒法有自己的理由 支持第六段 groups/<gid>/items/<iid>/urls/wan：仅 set，字符串 http/https 外网覆盖地址；空串移除 urls；urls/lan 不存在，主地址在 url。add 的条目可带 urls:{wan:\"https://...\"}，同样校验。"
           },
           "value": {
             "description": "任意 JSON（add/set 用：新条目对象或新字段值）。openInNewTab 与 clock 必须是**真布尔**：写成字符串 \"true\" 会被拒（页面只认真布尔，字符串会被静默当假，而那一发 op 是绿的）",

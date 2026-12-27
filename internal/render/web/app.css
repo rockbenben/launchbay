@@ -496,7 +496,7 @@ html[data-restore] .card,html[data-restore] .plain,html[data-restore] .feat-card
 #main-content .feat-g::before{width:11px;height:11px;border-radius:50%}
 #main-content .feat-row{grid-template-columns:repeat(auto-fit,minmax(min(100%,218px),1fr));gap:16px}
 #main-content .feat-row>li{min-width:0;border-radius:18px}
-#main-content .feat-card,.artwork[data-art]>summary{
+#main-content .feat-card,.artwork[data-art]>summary,.art-choice[data-art]>span{
   isolation:isolate;overflow:hidden;border:0;border-radius:18px;box-shadow:none;
   background:var(--art-bg,#30312c);color:var(--art-ink,#fff)}
 [data-art=flower]{--art-bg:var(--peach);--art-ink:var(--peach-ink)}
@@ -1100,9 +1100,9 @@ body:has(.sel-mark,.sheet:not([hidden])) #lb-banner.multi-hint{display:none}
 }
 
 /* One pattern per bookmark, shared with the editor preview and automatic recommendations. */
-  :is(.feat-card,.artwork[data-art]>summary)::before{content:"";position:absolute;z-index:-1;width:50%;aspect-ratio:1;inset-inline-end:-6%;bottom:-20%;
+  :is(.feat-card,.artwork[data-art]>summary,.art-choice[data-art]>span)::before{content:"";position:absolute;z-index:-1;width:50%;aspect-ratio:1;inset-inline-end:-6%;bottom:-20%;
     border-radius:50%;background:radial-gradient(circle,#d4ee79 32%,transparent 33%),repeating-conic-gradient(#d4ee79 0deg 8deg,transparent 8deg 15deg)}
-  :is([data-art=flower]>.feat-card,.artwork[data-art=flower]>summary)::before{background:radial-gradient(circle,#fcdb63 20%,transparent 21%),
+  :is([data-art=flower]>.feat-card,.artwork[data-art=flower]>summary,.art-choice[data-art=flower]>span)::before{background:radial-gradient(circle,#fcdb63 20%,transparent 21%),
     radial-gradient(ellipse 16% 29% at 50% 29%,#e74425 98%,transparent),
     radial-gradient(ellipse 16% 29% at 50% 71%,#e74425 98%,transparent),
     radial-gradient(ellipse 29% 16% at 29% 50%,#e74425 98%,transparent),
@@ -1112,14 +1112,14 @@ body:has(.sel-mark,.sheet:not([hidden])) #lb-banner.multi-hint{display:none}
     radial-gradient(circle at 74% 26%,#e74425 14%,transparent 15%),
     radial-gradient(circle at 74% 74%,#e74425 14%,transparent 15%);
     bottom:-14%}
-  :is([data-art=arch]>.feat-card,.artwork[data-art=arch]>summary)::before{width:41%;bottom:-24%;height:76%;border-radius:52% 0 0 0;border:9px solid var(--violet);
+  :is([data-art=arch]>.feat-card,.artwork[data-art=arch]>summary,.art-choice[data-art=arch]>span)::before{width:41%;bottom:-24%;height:76%;border-radius:52% 0 0 0;border:9px solid var(--violet);
     box-shadow:inset 0 0 0 7px var(--lavender),inset 0 0 0 16px var(--violet),inset 0 0 0 23px var(--lavender),inset 0 0 0 32px var(--violet),
       inset 0 0 0 39px var(--lavender),inset 0 0 0 48px var(--violet);background:none;inset-inline-end:-3%;border-inline-end:0;border-bottom:0}
-  :is([data-art=bars]>.feat-card,.artwork[data-art=bars]>summary)::before{background:#f27324;border-radius:12px;width:7%;height:75%;inset-inline-end:13%;bottom:-11%;
+  :is([data-art=bars]>.feat-card,.artwork[data-art=bars]>summary,.art-choice[data-art=bars]>span)::before{background:#f27324;border-radius:12px;width:7%;height:75%;inset-inline-end:13%;bottom:-11%;
     box-shadow:-2em 32px #f27324,-4em 66px #f27324,-6em 85px #f27324,2em 14px #f27324;font-size:clamp(13px,1vw,17px)}
-  [dir=rtl] :is(.feat-card,.artwork[data-art]>summary)::before{scale:-1 1}
+  [dir=rtl] :is(.feat-card,.artwork[data-art]>summary,.art-choice[data-art]>span)::before{scale:-1 1}
 
-:is([data-art=wave]>.feat-card,.artwork[data-art=wave]>summary)::before{width:44%;border-radius:0;bottom:-14%;inset-inline-end:-6%;
+:is([data-art=wave]>.feat-card,.artwork[data-art=wave]>summary,.art-choice[data-art=wave]>span)::before{width:44%;border-radius:0;bottom:-14%;inset-inline-end:-6%;
   background:repeating-radial-gradient(circle at 100% 100%,#299882 0 8px,transparent 9px 17px)}
 .artwork[data-art]>summary::after{display:none}
 .artwork[data-art]>summary::before{display:block;inset-inline-end:21%;width:100px;bottom:-55%;margin:0}
@@ -1163,20 +1163,44 @@ body:has(.sel-mark,.sheet:not([hidden])) #lb-banner.multi-hint{display:none}
   --art-ink:light-dark(#171818,#fff)}
 [data-art][data-card-tone=dark]{--art-ink:#fff}
 [data-art][data-card-tone=light]{--art-ink:#000}
-:is([data-art=dots]>.feat-card,.artwork[data-art=dots]>summary)::before{
+:is([data-art=dots]>.feat-card,.artwork[data-art=dots]>summary,.art-choice[data-art=dots]>span)::before{
   background:radial-gradient(circle,light-dark(#216cc5,#79cfff) 5px,transparent 6px) 0 0/19px 19px}
-:is([data-art=stripes]>.feat-card,.artwork[data-art=stripes]>summary)::before{
+:is([data-art=stripes]>.feat-card,.artwork[data-art=stripes]>summary,.art-choice[data-art=stripes]>span)::before{
   background:repeating-linear-gradient(135deg,#ee602a 0 10px,transparent 10px 18px)}
-:is([data-art=grid]>.feat-card,.artwork[data-art=grid]>summary)::before{
+:is([data-art=grid]>.feat-card,.artwork[data-art=grid]>summary,.art-choice[data-art=grid]>span)::before{
   --line-art:light-dark(#328054,#77dca5);
   background:linear-gradient(var(--line-art) 3px,transparent 3px),linear-gradient(90deg,var(--line-art) 3px,transparent 3px);
   background-size:18px 18px;transform:rotate(15deg)}
-:is([data-art=rings]>.feat-card,.artwork[data-art=rings]>summary)::before{
+:is([data-art=rings]>.feat-card,.artwork[data-art=rings]>summary,.art-choice[data-art=rings]>span)::before{
   background:repeating-radial-gradient(circle,light-dark(#d33781,#ff85ba) 0 7px,transparent 8px 15px)}
-:is([data-art=petals]>.feat-card,.artwork[data-art=petals]>summary)::before{
+:is([data-art=petals]>.feat-card,.artwork[data-art=petals]>summary,.art-choice[data-art=petals]>span)::before{
   --petal:light-dark(#6251db,#ab9dff);
   background:radial-gradient(ellipse 50% 50% at 50% 100%,var(--petal) 98%,transparent) 0 0/50% 50%;
   transform:rotate(45deg)}
-:is([data-art=tiles]>.feat-card,.artwork[data-art=tiles]>summary)::before{
+:is([data-art=tiles]>.feat-card,.artwork[data-art=tiles]>summary,.art-choice[data-art=tiles]>span)::before{
   background:repeating-conic-gradient(light-dark(#b88908,#fcdc54) 0 25%,transparent 0 50%) 0 0/38px 38px}
-:is([data-art=solid]>.feat-card,.artwork[data-art=solid]>summary)::before{content:none}
+:is([data-art=solid]>.feat-card,.artwork[data-art=solid]>summary,.art-choice[data-art=solid]>span)::before{content:none}
+
+.card-patterns{border:0;padding:0;margin:0;display:grid;gap:10px}
+.card-patterns legend{font-weight:650;font-size:14px;margin-bottom:8px;padding:0}
+.card-patterns small:empty{display:none}
+.card-patterns small{color:var(--bad-text)}
+.card-actions{display:flex;gap:6px;flex-wrap:wrap}
+.card-actions button{padding:6px 12px;border-radius:16px;border:1px solid var(--line-s);font:inherit;font-size:13px;
+  color:var(--ink);background:var(--card);cursor:pointer}
+.card-actions button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#lb-card-style{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.art-choice{border:0;padding:0;position:relative;background:transparent;border-radius:10px;cursor:pointer}
+.art-choice>span{display:block;position:relative;overflow:hidden;isolation:isolate;border-radius:inherit;
+  aspect-ratio:1.55;box-shadow:inset 0 0 0 1px #80808030}
+.art-choice>span::before{width:68%;bottom:-30%}
+.art-choice[data-art=bars]>span::before{font-size:4px;box-shadow:-2em 8px #f27324,-4em 16px #f27324,2em 5px #f27324}
+.art-choice[data-art=arch]>span::before{width:52%;border-width:4px;box-shadow:inset 0 0 0 4px var(--lavender),inset 0 0 0 8px var(--violet),
+  inset 0 0 0 12px var(--lavender),inset 0 0 0 16px var(--violet)}
+.art-choice:hover,.art-choice[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.art-choice[aria-pressed=true]::after{content:"✓";position:absolute;top:3px;inset-inline-start:3px;
+  color:white;background:#20211d;font:bold 12px/18px system-ui;width:18px;border-radius:50%}
+.art-choice:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+@media(max-width:520px){#lb-card-style{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;filter:brightness(.42);pointer-events:none}
+[data-art=photo]>.feat-card::before,.artwork[data-art=photo]>summary::before{content:none}

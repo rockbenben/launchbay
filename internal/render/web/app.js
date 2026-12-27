@@ -4258,6 +4258,129 @@
     opener.focus();
   }
 
+  async function readCardPhoto(file) {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+      throw new Error('Bad card image');
+    }
+    const bitmap = await createImageBitmap(file);
+    try {
+      // Retain the original aspect ratio. Each card crops from the center at its current size.
+      for (const side of [800, 600, 400]) {
+        const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+        const canvas = el('canvas', {
+          width: Math.max(1, Math.round(bitmap.width * scale)),
+          height: Math.max(1, Math.round(bitmap.height * scale)),
+        });
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#30312c';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        for (const quality of [.85, .65, .45]) {
+          const jpeg = canvas.toDataURL('image/jpeg', quality);
+          if (jpeg.startsWith('data:image/jpeg;base64,') && jpeg.length < 87000) return jpeg;
+        }
+      }
+      throw new Error('Card image too large');
+    } finally {
+      bitmap.close();
+    }
+  }
+
+  function cardBackgroundEditor(li, artwork, save) {
+    const styles = {
+      sun: T('app.cardStyle.sun'), flower: T('app.cardStyle.flower'),
+      arch: T('app.cardStyle.arch'), bars: T('app.cardStyle.bars'), wave: T('app.cardStyle.wave'),
+      dots: T('app.cardStyle.dots'),
+      stripes: T('app.cardStyle.stripes'),
+      grid: T('app.cardStyle.grid'),
+      rings: T('app.cardStyle.rings'),
+      petals: T('app.cardStyle.petals'),
+      tiles: T('app.cardStyle.tiles'),
+      solid: T('app.cardStyle.solid'),
+    };
+    const initialPhoto = li.querySelector('.card-photo')?.getAttribute('src') || '';
+    const [initialPattern, hex] = (li.dataset.cardStyle || '').split('#');
+    let pattern = initialPattern, photo = initialPhoto, pending = false;
+    const color = el('input', { type: 'color', id: 'lb-card-color', 'aria-label': T('app.cardStyle.color') });
+    color.value = hex ? '#' + hex : '#315475';
+    const custom = el('input', { type: 'checkbox', id: 'lb-card-custom' });
+    custom.checked = !!hex;
+    const grid = el('div', { id: 'lb-card-style', role: 'group', 'aria-label': T('app.cardStyle.title') });
+    const auto = el('button', { type: 'button', text: T('app.cardStyle.auto'), on: { click: () => choose('') } });
+    const upload = el('input', { type: 'file', hidden: '', accept: 'image/jpeg,image/png,image/webp' });
+    const status = el('small', { role: 'status' });
+    const remove = el('button', { type: 'button', text: T('app.cardStyle.remove'), on: { click: () => choose('') } });
+    const uploadButton = el('button', { type: 'button', text: T('app.cardStyle.upload'), on: { click: () => upload.click() } });
+    const controls = el('fieldset', { class: 'card-patterns' }, [
+      el('legend', { text: T('app.cardStyle.title') }),
+      el('div', { class: 'card-actions' }, [auto, uploadButton, upload, remove]),
+      grid,
+      el('div', { class: 'card-colors' }, [
+        el('label', {}, [custom, T('app.cardStyle.color')]), color,
+      ]), status,
+    ]);
+    for (const [key, label] of Object.entries(styles)) {
+      grid.append(el('button', {
+        type: 'button', class: 'art-choice', 'data-art': key, title: label, 'aria-label': label,
+        on: { click: () => choose(key) },
+      }, [el('span', { 'aria-hidden': 'true' })]));
+    }
+    function choose(key) {
+      pattern = key;
+      photo = '';
+      if (!key) custom.checked = false;
+      status.textContent = '';
+      preview();
+    }
+    function preview() {
+      auto.setAttribute('aria-pressed', String(!photo && !pattern && !custom.checked));
+      const active = pattern || li.dataset.autoArt;
+      for (const button of grid.children) {
+        button.setAttribute('aria-pressed', String(!photo && (pattern || custom.checked) && button.dataset.art === active));
+      }
+      remove.hidden = !photo;
+      custom.disabled = color.disabled = !!photo;
+      artwork.querySelector('.card-photo')?.remove();
+      artwork.dataset.art = photo ? 'photo' : active;
+      artwork.style.removeProperty('--art-bg');
+      delete artwork.dataset.cardTone;
+      if (photo) {
+        artwork.querySelector('summary').prepend(el('img', { class: 'card-photo', src: photo, alt: '' }));
+      } else if (custom.checked) {
+        artwork.style.setProperty('--art-bg', color.value);
+        // Match backgroundTone in exec.go so the preview uses the saved text contrast.
+        const [r, g, b] = color.value.slice(1).match(/../g).map(pair => {
+          const v = parseInt(pair, 16) / 255;
+          return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+        });
+        artwork.dataset.cardTone = .2126*r + .7152*g + .0722*b < .17913 ? 'dark' : 'light';
+      }
+    }
+    custom.addEventListener('change', preview);
+    color.addEventListener('input', () => { custom.checked = true; preview(); });
+    upload.addEventListener('change', async () => {
+      const file = upload.files[0];
+      upload.value = '';
+      if (!file) return;
+      pending = controls.disabled = save.disabled = true;
+      status.textContent = '';
+      try {
+        photo = await readCardPhoto(file);
+        preview();
+      } catch {
+        status.textContent = T('app.cardStyle.error');
+      } finally {
+        pending = controls.disabled = save.disabled = false;
+      }
+    });
+    preview();
+    return {
+      controls, pending: () => pending,
+      original: initialPhoto || li.dataset.cardStyle || '',
+      value: () => photo || (custom.checked ? (pattern || li.dataset.autoArt) + color.value : pattern),
+    };
+  }
+
   function editItem({ item, gid, li, groups, expectedRev = rev }, opener) {
     if (openEdit?.opener === opener) return;
     if (openEdit) closeEdit();
@@ -4336,48 +4459,7 @@
     }
 
     const artwork = iconDisclosure(editPreview, siteIcon);
-    const cardStyle = el('select', { class: 'fld', id: 'lb-card-style' });
-    const color = el('input', { type: 'color', id: 'lb-card-color', 'aria-label': T('app.cardStyle.color') });
-    const custom = el('input', { type: 'checkbox', id: 'lb-card-custom' });
-    const selectedStyle = () => custom.checked
-      ? (cardStyle.value || li.dataset.autoArt) + color.value : cardStyle.value;
-    if (li?.closest('.feat-row')) {
-      const styles = {
-        '': T('app.cardStyle.auto'), sun: T('app.cardStyle.sun'), flower: T('app.cardStyle.flower'),
-        arch: T('app.cardStyle.arch'), bars: T('app.cardStyle.bars'), wave: T('app.cardStyle.wave'),
-        dots: T('app.cardStyle.dots'),
-        stripes: T('app.cardStyle.stripes'),
-        grid: T('app.cardStyle.grid'),
-        rings: T('app.cardStyle.rings'),
-        petals: T('app.cardStyle.petals'),
-        tiles: T('app.cardStyle.tiles'),
-        solid: T('app.cardStyle.solid'),
-      };
-      for (const [key, label] of Object.entries(styles)) {
-        cardStyle.append(new Option(label, key));
-      }
-      const [pattern, hex] = (li.dataset.cardStyle || '').split('#');
-      cardStyle.value = pattern;
-      color.value = hex ? '#' + hex : '#315475';
-      custom.checked = !!hex;
-      const previewStyle = () => {
-        artwork.dataset.art = cardStyle.value || li.dataset.autoArt;
-        artwork.style.removeProperty('--art-bg');
-        delete artwork.dataset.cardTone;
-        if (!custom.checked) return;
-        artwork.style.setProperty('--art-bg', color.value);
-        // Match backgroundTone in exec.go so the preview uses the saved text contrast.
-        const [r, g, b] = color.value.slice(1).match(/../g).map(pair => {
-          const v = parseInt(pair, 16) / 255;
-          return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
-        });
-        artwork.dataset.cardTone = .2126*r + .7152*g + .0722*b < .17913 ? 'dark' : 'light';
-      };
-      custom.addEventListener('change', previewStyle);
-      color.addEventListener('input', () => { custom.checked = true; previewStyle(); });
-      cardStyle.addEventListener('change', previewStyle);
-      previewStyle();
-    }
+    const background = li?.closest('.feat-row') ? cardBackgroundEditor(li, artwork, save) : null;
 
     const undo = el('p', { class: 'edit-undo', role: 'status', text: T('app.delete.undoHint') });
     // 删除是**两步**，两步都在这一格里走完：第一下把那颗键换成"确定删掉？"并露出
@@ -4419,7 +4501,7 @@
       on: {
         submit: async (e) => {
           e.preventDefault();
-          if (saving || armed) return;
+          if (saving || armed || background?.pending()) return;
           const nextURL = u.value.trim() === url.trim() ? url : bookmarkAddress(u.value);
           addressError.textContent = '';
           if (nextURL !== url && !parseableAddress(nextURL)) {
@@ -4456,8 +4538,8 @@
           if (nextURL !== url) fields.url = nextURL;
           if (nextWAN !== wan) fields['urls/wan'] = nextWAN;
           if (ic.value !== curIcon) fields.icon = ic.value;
-          if (cardStyle.isConnected && selectedStyle() !== (li.dataset.cardStyle || '')) {
-            fields.cardStyle = selectedStyle();
+          if (background && background.value() !== background.original) {
+            fields.cardStyle = background.value();
           }
           const ops = Object.entries(fields).map(([k, value]) => ({ op: 'set', path: `${itemPath}/${k}`, value }));
           // 挪组排在改字段**之后**：那些 set 走的是现在这一组的路径，先挪就把
@@ -4488,12 +4570,7 @@
       ]),
       el('div', { class: 'editor-content' }, [
         artwork,
-        ...(cardStyle.options.length ? [
-          el('label', { text: T('app.cardStyle.title') }, [cardStyle]),
-          el('div', { class: 'card-colors' }, [
-            el('label', {}, [custom, T('app.cardStyle.color')]), color,
-          ]),
-        ] : []),
+        ...(background ? [background.controls] : []),
         editorFields(n, gs),
         addressField(u, addressError),
         el('label', { text: T('app.field.desc') }, [d]),

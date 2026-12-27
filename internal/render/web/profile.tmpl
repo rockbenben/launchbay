@@ -197,6 +197,7 @@
              **不能叫 data-url**：Go 的 html/template 按属性名判断 URL 上下文，
              `data-icon` 就因此被写成 #ZgotmplZ（那一条的前车之鉴在下面的 data-icon-name）。 */}}
         <span class="feat-card plain" data-addr="{{.URL}}">
+          {{with .CardPhoto}}<img class="card-photo" src="{{.}}" alt="">{{end}}
           <span class="ic-box">{{template "icon" .}}</span>
           <b title="{{.Name}}">{{.Name}}</b>
           {{/* **这一格也认 `AddrLevel`**（2026-10-19 补）：大卡带里点不动的这一行印的
@@ -216,6 +217,7 @@
         </span>
       {{else}}
         <a class="feat-card" href="{{.URL}}"{{if $.Bookmarks.OpenInNewTab}} target="_blank" rel="noopener noreferrer"{{end}}>
+          {{with .CardPhoto}}<img class="card-photo" src="{{.}}" alt="">{{end}}
           <span class="ic-box">{{template "icon" .}}</span>
           <b title="{{.Name}}">{{.Name}}</b>
           {{/* **大卡带这一格跟正文那张卡认的是同一个 `AddrLevel`**（2026-10-19）：

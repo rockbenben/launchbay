@@ -229,18 +229,52 @@ try {
     assert.equal(await run(`!document.querySelector('.inline-edit')`), true);
   }
   await ev(`document.querySelector('.feat-row .pencil').click();
-    const style = document.querySelector('#lb-card-style');
-    style.value = 'dots';
-    style.dispatchEvent(new Event('change'));
+    document.querySelector('.art-choice[data-art=dots]').click();
     const color = document.querySelector('#lb-card-color');
     color.value = '#163c52';
     color.dispatchEvent(new Event('input'));`);
-  assert.equal(await run(`document.querySelector('#lb-card-style').options.length === 13 &&
+  assert.equal(await run(`document.querySelectorAll('#lb-card-style .art-choice').length === 12 &&
+    document.querySelector('.art-choice[aria-pressed=true]').dataset.art === 'dots' &&
     document.querySelector('.inline-edit .artwork').dataset.cardTone === 'dark'`), true);
   await ev(`document.querySelector('.inline-edit button[type=submit]').click()`);
   await waitFor(c, `!!document.querySelector('.feat-row [data-card-style="dots#163c52"]')`);
   await home();
   assert.equal(await run(`getComputedStyle(document.querySelector('.feat-row [data-art=dots] .feat-card')).backgroundColor`), 'rgb(22, 60, 82)');
+  await ev(`document.querySelector('.feat-row .pencil').click()`);
+  await screenshot('card-picker');
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  assert.equal(await waitFor(c, `getComputedStyle(document.querySelector('#lb-card-style')).gridTemplateColumns.split(' ').length === 4 &&
+    document.querySelector('.inline-edit').scrollWidth <= document.querySelector('.inline-edit').clientWidth`), true);
+  await screenshot('card-picker-mobile');
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 850, deviceScaleFactor: 1, mobile: false });
+  await run(`(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 600;
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 1200, 600);
+    gradient.addColorStop(0, '#6632ad');
+    gradient.addColorStop(1, '#79ffff');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 1200, 600);
+    const file = new File([await new Promise(resolve => canvas.toBlob(resolve))], 'cover.png', {type:'image/png'});
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    const input = document.querySelector('.card-patterns input[type=file]');
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change'));
+  })()`);
+  assert.equal(await waitFor(c, `document.querySelector('.inline-edit .card-photo')?.naturalWidth === 800`), true);
+  await screenshot('card-image');
+  await ev(`document.querySelector('.inline-edit button[type=submit]').click()`);
+  assert.equal(await waitFor(c, `!!document.querySelector('.feat-row .card-photo')`), true);
+  await home();
+  assert.equal(await waitFor(c, `document.querySelector('.feat-row .card-photo')?.naturalWidth === 800`), true);
+  await ev(`document.querySelector('.feat-row .pencil').click();
+    document.querySelector('.card-actions button:last-child').click();`);
+  assert.equal(await run(`!document.querySelector('.inline-edit .card-photo')`), true);
+  await ev(`document.querySelector('.inline-edit button[type=submit]').click()`);
+  assert.equal(await waitFor(c, `!document.querySelector('.feat-row .card-photo,.inline-edit')`), true);
   for (const layout of ['list', 'feature']) {
     const result = await fetch(srv + '/api/v1/batch', { method: 'POST',
       headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },

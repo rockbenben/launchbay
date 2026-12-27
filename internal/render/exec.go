@@ -140,6 +140,7 @@ type itemView struct {
 	// 只能由模板把它带到 li[data-icon] 上（batch9 U7）。
 	Icon                                  string
 	CardStyle, Artwork, AutoArt, CardTone string
+	CardPhoto                             template.URL
 	CardColor                             template.CSS
 	Letter                                string
 	Alias, Tags                           []string
@@ -1095,7 +1096,17 @@ func (e *executor) profile(p *model.Profile, b *model.Bookmarks, query, add, add
 			if it.URLs != nil {
 				wan = it.URLs.WAN
 			}
-			pattern, color, custom := strings.Cut(it.CardStyle, "#")
+			style := it.CardStyle
+			var photo template.URL
+			// Bookmarks.Validate has already checked the JPEG bytes, dimensions and base64.
+			if strings.HasPrefix(style, model.CardPhotoPrefix) {
+				photo = template.URL(style)
+				style = ""
+			}
+			pattern, color, custom := strings.Cut(style, "#")
+			if photo != "" {
+				pattern = "photo"
+			}
 			if pattern == "" {
 				pattern = artwork[it.ID]
 			}
@@ -1104,7 +1115,7 @@ func (e *executor) profile(p *model.Profile, b *model.Bookmarks, query, add, add
 			}
 			gv.Items = append(gv.Items, itemView{
 				ID: it.ID, Name: it.Name, URL: effective, URLLan: it.URL, URLWan: wan, Desc: it.Desc, Icon: it.Icon,
-				CardStyle: it.CardStyle, Artwork: pattern, AutoArt: artwork[it.ID],
+				CardStyle: style, CardPhoto: photo, Artwork: pattern, AutoArt: artwork[it.ID],
 				CardColor: CSSAccent(color), CardTone: backgroundTone(color),
 				Alias: it.Alias, Tags: it.Tags,
 				// 协议判据只有一个来源：model.ExternalScheme。字符串前缀
