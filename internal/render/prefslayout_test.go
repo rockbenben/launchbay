@@ -60,7 +60,7 @@ func Test面板每行是说明在上控件在下(t *testing.T) {
 		strings.Contains(tmpl, `name="prefs-all"`) {
 		t.Error("面板加了一个整页保存：那会让改错了一项也存进去")
 	}
-	// 改台面偏好的**九行**必须各自独立（改名 / 怎么看 / 第二行 / 分组导航 / 主题 / 间距 / 搜索栏 / 地址模式 /
+	// 改台面偏好的**十行**必须各自独立（改名 / 怎么看 / 第二行 / 分组导航 / 主题 / 间距 / 搜索栏 / 地址模式 /
 	// 界面语言）。
 	// 「点开书签」不在这一数里——它改的是书签文档，走 `/prefs/tabs`。
 	//
@@ -70,8 +70,8 @@ func Test面板每行是说明在上控件在下(t *testing.T) {
 	// 2026-10-20 从 5 变 6：多了「界面语言」那一格（`language`）——每一份档案
 	// 自己记一份语言，管理员在管理页设的那一个只是**默认**。它同样是
 	// `POST /prefs` 的一个字段、同样按下即改。
-	if n := strings.Count(tmpl, `action="/prefs" class="prefs-row`); n != 9 {
-		t.Errorf("改台面偏好的独立表单是 %d 个，要恰好 9（改名/怎么看/第二行/导航/主题/间距/搜索栏/地址模式/语言）", n)
+	if n := strings.Count(tmpl, `action="/prefs" class="prefs-row`); n != 10 {
+		t.Errorf("改台面偏好的独立表单是 %d 个，要恰好 10（改名/怎么看/第二行/导航/主题/间距/搜索栏/快捷卡/地址模式/语言）", n)
 	}
 	if n := strings.Count(tmpl, `action="/prefs/tabs" class="prefs-row"`); n != 1 {
 		t.Errorf("「点开书签」那一行是 %d 个，要恰好 1", n)

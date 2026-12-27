@@ -643,3 +643,56 @@ func TestSearchPositionPreferences(t *testing.T) {
 		check(tc.want)
 	}
 }
+
+func TestShortcutPreferences(t *testing.T) {
+	s, h := setup(t)
+	cookie := loginCookie(t, h, "dad", "1234")
+	check := func(want string) {
+		t.Helper()
+		p, err := s.LoadProfile("dad")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.Shortcuts != want {
+			t.Fatalf("shortcuts = %q, want %q", p.Shortcuts, want)
+		}
+	}
+	const mixed = "one,,three,four"
+	check("")
+	for _, body := range []string{"shortcuts=" + mixed, "theme=light"} {
+		if rec := postForm(h, "/prefs", body, cookie); rec.Code != 303 {
+			t.Fatalf("%s: %d", body, rec.Code)
+		}
+		check(mixed)
+	}
+	for _, v := range []string{"one,one", "a,b,c,d,e", "a,,bad!", "a&shortcuts=b"} {
+		if rec := postForm(h, "/prefs", "shortcuts="+v, cookie); rec.Code != 422 || !strings.Contains(rec.Body.String(), "shortcuts") {
+			t.Fatalf("%s: %d", v, rec.Code)
+		}
+		check(mixed)
+	}
+	settings := backupOf(t, h, "/api/v1/backup?profile=dad", cookie)["settings"].(map[string]any)
+	if settings["shortcuts"] != mixed {
+		t.Fatal(settings)
+	}
+	if rec := postForm(h, "/prefs", "shortcuts=", cookie); rec.Code != 303 {
+		t.Fatal(rec.Code)
+	}
+	check("")
+	for _, tc := range []struct {
+		settings string
+		code     int
+		want     string
+	}{
+		{`{"shortcuts":"one,,three,four"}`, 200, mixed},
+		{`{"theme":"dark"}`, 200, mixed},
+		{`{"shortcuts":"a,b,a"}`, 422, mixed},
+		{`{"shortcuts":""}`, 200, ""},
+	} {
+		body := `{"kind":"launchbay-backup","version":1,"profile":"dad","settings":` + tc.settings + "}"
+		if rec := post(h, "/api/v1/restore", body, cookie, ""); rec.Code != tc.code {
+			t.Fatalf("%s: %d", body, rec.Code)
+		}
+		check(tc.want)
+	}
+}

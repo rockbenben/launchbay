@@ -182,8 +182,8 @@ func TestOpenAPI的枚举与model同集(t *testing.T) {
 	//
 	// **2026-10-20 补上 language**：同一族的同一件事——面板上有了「界面语言」
 	// 那一格，schema 里也得有它（空串 = 跟随默认，所以它的 enum 里带一个空串）。
-	if len(form.Schema.Properties) != 9 {
-		t.Fatalf("/prefs 的表单 schema 有 %d 个字段，要 9 个（theme/layout/view/addrLevel/desktopDensity/searchPosition/title/language/linkMode）：形状变了这条正在空转",
+	if len(form.Schema.Properties) != 10 {
+		t.Fatalf("/prefs 的表单 schema 有 %d 个字段，要 10 个（theme/layout/view/addrLevel/desktopDensity/searchPosition/shortcuts/title/language/linkMode）：形状变了这条正在空转",
 			len(form.Schema.Properties))
 	}
 	for field, w := range want {

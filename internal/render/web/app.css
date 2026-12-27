@@ -567,6 +567,18 @@ body[data-default-title] .bookmark-header h1{position:absolute;clip-path:inset(5
 html:is([data-bg],[data-bg-tone]) .shell{--desk-row:var(--card)}
 [data-profile-view=wall] :is(.desk-posters,.desk-tools){column-span:all}
 .desk-tools{grid-column:1/-1}
+#lb-prefs .shortcut-settings[hidden]{display:none}
+.shortcut-settings .hint{margin:4px 0 10px;font-size:13px;color:var(--ink2)}
+.shortcut-slot{display:grid;grid-template-columns:26px minmax(0,1fr) 44px 44px;gap:4px;align-items:center;margin-bottom:6px}
+.shortcut-slot span{display:grid;place-items:center;height:26px;border-radius:8px;background:#30312c;color:white;font-weight:600}
+.shortcut-slot:nth-child(2) span{background:var(--peach);color:var(--peach-ink)}
+.shortcut-slot:nth-child(3) span{background:var(--lavender);color:var(--lavender-ink)}
+.shortcut-slot:nth-child(4) span{background:var(--honey);color:var(--honey-ink)}
+#lb-prefs .shortcut-slot select{min-width:0;width:100%;text-overflow:ellipsis}
+#lb-prefs .shortcut-slot button{padding:0;font-size:19px;min-block-size:44px}
+.shortcut-slot button:disabled{opacity:.3;cursor:default}
+.shortcut-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin:12px 0}
+#lb-prefs .shortcut-actions button{width:auto}
 .desk-slot{position:relative;min-width:0}
 .poster-edit{display:none}
 @media (min-width:1101px){

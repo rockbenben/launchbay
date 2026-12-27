@@ -206,6 +206,26 @@ var allowedView = valueSet(ViewValues)
 var allowedDesktopDensity = valueSet(DesktopDensityValues)
 var allowedSearchPosition = valueSet(SearchPositionValues)
 
+// ValidShortcuts accepts up to four ordered bookmark IDs. An empty slot is automatic.
+// IDs are profile-wide and may outlive a deletion or a partial backup restore.
+func ValidShortcuts(value string) bool {
+	ids := strings.SplitN(value, ",", 5)
+	if len(ids) > 4 {
+		return false
+	}
+	seen := make(map[string]bool)
+	for _, id := range ids {
+		if id == "" {
+			continue
+		}
+		if !ValidSlug(id) || seen[id] {
+			return false
+		}
+		seen[id] = true
+	}
+	return true
+}
+
 func ValidSearchPosition(s string) bool { return allowedSearchPosition[s] }
 
 func ValidDesktopDensity(s string) bool { return allowedDesktopDensity[s] }
@@ -484,6 +504,9 @@ func (p *Profile) Validate() error {
 	}
 	if p.DesktopDensity != "" && !ValidDesktopDensity(p.DesktopDensity) {
 		return fmt.Errorf("%w: profile %q: desktopDensity %q 只能是 %s（或留空）", ErrValidation, p.ID, p.DesktopDensity, strings.Join(DesktopDensityValues, "/"))
+	}
+	if !ValidShortcuts(p.Shortcuts) {
+		return fmt.Errorf("%w: profile %q: shortcuts 无效", ErrValidation, p.ID)
 	}
 	if p.SearchPosition != "" && !ValidSearchPosition(p.SearchPosition) {
 		return fmt.Errorf("%w: profile %q: searchPosition %q 只能是 %s（或留空）", ErrValidation, p.ID, p.SearchPosition, strings.Join(SearchPositionValues, "/"))

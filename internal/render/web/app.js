@@ -1028,6 +1028,8 @@
         if (panes) panes.scrollTop = 0;
       }
     }
+    const shortcuts = prefsSheet.querySelector('.shortcut-settings details');
+    if (shortcuts) shortcuts.open = false;
     prefsSheet.hidden = false;
     syncTrap();
     // 落点跟「＋ 添加」不一样：那里是**输入**面板，焦点必须在第一个输入框上；
@@ -1046,6 +1048,7 @@
   function setupPreferences(root) {
     const panel = root.querySelector('section.prefs');
     const look = panel.querySelector('#prefs-pane-look');
+    setupShortcutSettings(look.querySelector('.shortcut-settings'));
     panel.querySelector('h2').prepend(dialogIcon(gear));
     const navIcons = {
       'prefs-tab-look': 'M3 11l9-8 9 8M5 9v12h14V9M10 21v-7h4v7',
@@ -1396,6 +1399,14 @@
         //
         // 所以：**主题、间距和搜索栏位置就地更新，其余重载**。重载后回到当前 URL（档案页或 /prefs），
         // 落在**新**的那一档视图上，这正是"按一下就生效"。
+        if (k === 'shortcuts') {
+          if (res.headers.get('X-LB-Profile') !== profile) throw new Error(T('app.opsGone'));
+          document.body.dataset.shortcuts = v;
+          renderPosters();
+          form.querySelector('details').open = false;
+          form.querySelector('summary').focus();
+          return;
+        }
         if (btn && ['desktopDensity', 'searchPosition'].includes(btn.name) && payload[btn.name]) {
           document.body.dataset[btn.name] = payload[btn.name];
           markPressed(form, payload[btn.name]);
@@ -3338,15 +3349,20 @@
     return eligible.slice(0, limit).map(({ row }) => row);
   }
 
-  // Shortcuts point back to ordinary rows. Featured groups already have large cards.
+  // Pinned slots use stable item IDs. Automatic slots retain the original
+  // frequency and group diversity rules, excluding every reserved bookmark.
   const posters = el('div', { class: 'desk-posters' });
-  function renderPosters() {
-    const main = $('#main-content');
-    const rows = [...main.querySelectorAll('section[data-gid] li[data-item]')].filter(row => row.querySelector('a.card[href]'));
-    if (!rows.length) {
-      posters.remove();
-      return;
-    }
+  const shortcutLink = 'a.card[href],a.feat-card[href]';
+  function shortcutRows() {
+    return [...document.querySelectorAll('#main-content li[data-item]')].filter(row => row.querySelector(shortcutLink));
+  }
+  function shortcutSlots(rows, value) {
+    const byID = new Map(rows.map(row => [row.dataset.item, row]));
+    const ids = value.split(',');
+    return Array.from({ length: 4 }, (_, i) => byID.get(ids[i]));
+  }
+  function resolveShortcuts(all, slots) {
+    const rows = all.filter(row => !slots.includes(row) && row.closest('section[data-gid]'));
     const picked = new Set(frequentBookmarkRows(rows, 4));
     const groups = new Set([...picked].map(row => row.closest('[data-gid]')));
     for (const row of rows) {
@@ -3360,8 +3376,88 @@
       if (picked.size === 4) break;
       picked.add(row);
     }
-    posters.replaceChildren(...[...picked].map(row => {
-      const source = row.querySelector('a.card');
+    const auto = [...picked];
+    return slots.map(row => row || auto.shift());
+  }
+
+  function setupShortcutSettings(form) {
+    if (!form || $('.hits')) return;
+    form.hidden = false;
+    const details = form.querySelector('details');
+    const field = form.elements.shortcuts;
+    const list = form.querySelector('.shortcut-list');
+    details.addEventListener('toggle', () => {
+      if (!details.open) return;
+      const rows = shortcutRows();
+      const slots = shortcutSlots(rows, document.body.dataset.shortcuts || '');
+      const menus = [];
+      const options = el('select', { class: 'fld' }, [new Option(T('app.shortcuts.auto'), '')]);
+      const groups = new Map();
+      for (const row of rows) {
+        const group = groupOf(row);
+        if (!groups.has(group)) {
+          const heading = document.getElementById('g-' + group.dataset.gid) || document.getElementById('f-' + group.dataset.gid);
+          const section = el('optgroup', { label: heading?.title || group.dataset.gid });
+          groups.set(group, section);
+          options.append(section);
+        }
+        const link = row.querySelector(shortcutLink);
+        groups.get(group).append(new Option(link.querySelector('b').textContent + ' · ' + link.host, row.dataset.item));
+      }
+      let visible;
+      function update() {
+        visible = resolveShortcuts(rows, slots);
+        field.value = slots.map(row => row?.dataset.item || '').join(',').replace(/,+$/, '');
+        menus.forEach((menu, i) => {
+          menu.value = slots[i]?.dataset.item || '';
+          const name = visible[i]?.querySelector('b')?.textContent;
+          menu.options[0].text = T('app.shortcuts.auto') + (!slots[i] && name ? ' · ' + name : '');
+        });
+      }
+      function move(i, j) {
+        slots[i] = visible[j];
+        slots[j] = visible[i];
+        update();
+        menus[j].focus();
+      }
+      list.replaceChildren();
+      slots.forEach((_, i) => {
+        const menu = options.cloneNode(true);
+        menus.push(menu);
+        menu.setAttribute('aria-label', T('app.shortcuts.title') + ' ' + (i + 1));
+        menu.addEventListener('change', () => {
+          const row = rows.find(r => r.dataset.item === menu.value);
+          const other = row ? slots.indexOf(row) : -1;
+          if (other >= 0) slots[other] = slots[i];
+          slots[i] = row;
+          update();
+        });
+        const arrow = (step, key, text) => {
+          const label = T(key) + ' · ' + (i + 1);
+          const button = el('button', { type: 'button', text, title: label, 'aria-label': label,
+            on: { click: () => move(i, i + step) } });
+          button.disabled = i + step < 0 || i + step >= slots.length;
+          return button;
+        };
+        list.append(el('div', { class: 'shortcut-slot' }, [
+          el('span', { text: String(i + 1) }), menu,
+          arrow(-1, 'app.shortcuts.up', '↑'), arrow(1, 'app.shortcuts.down', '↓'),
+        ]));
+      });
+      form.querySelector('[data-shortcut-reset]').onclick = () => { slots.fill(undefined); update(); };
+      update();
+    });
+  }
+
+  function renderPosters() {
+    const rows = shortcutRows();
+    const selected = resolveShortcuts(rows, shortcutSlots(rows, body.dataset.shortcuts || '')).filter(Boolean);
+    if (!selected.length) {
+      posters.remove();
+      return;
+    }
+    posters.replaceChildren(...selected.map(row => {
+      const source = row.querySelector(shortcutLink);
       const link = source.cloneNode(false);
       link.className = 'desk-poster';
       const name = source.querySelector('b').textContent;
@@ -3383,11 +3479,11 @@
       });
       return el('div', { class: 'desk-slot' }, [link, edit]);
     }));
-    if (!posters.isConnected) main.prepend(posters);
+    if (!posters.isConnected) $('#main-content').prepend(posters);
   }
   if (!$('.hits')) {
     const observer = new MutationObserver(renderPosters);
-    for (const section of document.querySelectorAll('main section[data-gid]')) {
+    for (const section of document.querySelectorAll('main section[data-gid], main .feat')) {
       observer.observe(section, { childList: true, subtree: true, attributeFilter: ['href', 'target', 'rel'] });
     }
     renderPosters();

@@ -237,6 +237,28 @@ try {
   await ev(`document.getElementById('lb-prefs-open').click()`);
   await waitFor(c, `!!document.querySelector('#lb-prefs #prefs-pane-look > .prefs-row')`, 8000);
   await checkSettingsSpacing();
+  const openCards = async () => {
+    await ev(`document.querySelector('.shortcut-settings summary').click()`);
+    assert.equal(await waitFor(c, `document.querySelectorAll('.shortcut-slot select').length === 4 &&
+      document.querySelector('.shortcut-slot select').offsetWidth > 0`), true);
+  };
+  await openCards();
+  const cardNames = `[...document.querySelectorAll('.desk-poster b')].map(b => b.textContent)`;
+  const automatic = await run(cardNames);
+  await ev(`document.querySelector('.shortcut-slot button:last-child').click();
+    document.querySelector('.shortcut-actions [type=submit]').click()`);
+  assert.equal(await waitFor(c, `!!document.body.dataset.shortcuts`), true);
+  assert.deepEqual((await run(cardNames)).slice(0, 2), [automatic[1], automatic[0]]);
+  await home();
+  assert.deepEqual((await run(cardNames)).slice(0, 2), [automatic[1], automatic[0]]);
+  await ev(`document.getElementById('lb-prefs-open').click()`);
+  assert.equal(await waitFor(c, `!!document.querySelector('.shortcut-settings summary')`), true);
+  await openCards();
+  await ev(`document.querySelector('[data-shortcut-reset]').click();
+    document.querySelector('.shortcut-actions [type=submit]').click()`);
+  assert.equal(await waitFor(c, `document.body.dataset.shortcuts === ''`), true);
+  assert.deepEqual(await run(cardNames), automatic);
+  console.log('PASS shortcut order persists across reload and resets to automatic');
   for (const position of ['header', 'center']) {
     const option = `document.querySelector('#lb-prefs button[name=searchPosition][value=${position}]')`;
     await ev(`${option}.click()`);
