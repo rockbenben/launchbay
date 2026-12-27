@@ -92,7 +92,7 @@ try {
       assert.equal(await waitFor(c, `!!document.querySelector('.desk-tabs [open] button')`), true);
       await ev(`[...document.querySelectorAll('.desk-tabs [open] button')].find(b => b.textContent === '# 常用').click()`);
       assert.equal(await run(`document.querySelector('header input[name=q]').value`), '常用');
-      await ev(`document.querySelector('header .search-clear').click()`);
+      await ev(`document.querySelector('header .search-clear').click(); window.scrollTo({top:0,behavior:'instant'})`);
     } else {
       assert.equal(await run(`document.getElementById('lb-add').parentElement.className`), 'bookmark-header');
     }
@@ -365,6 +365,11 @@ try {
     const bulkDialog = '.sheet[role="dialog"]:not([hidden])';
     await ev(`const button = document.querySelector(${JSON.stringify(opener)}); button.focus(); button.click()`);
     assert.equal(await run(`!!document.querySelector('${bulkDialog}') && !!document.querySelector('main').closest('[inert]')`), true);
+    assert.equal(await run("document.getElementById('lb-banner').getClientRects().length"), 0);
+    if (index === 1) {
+      await ev("document.querySelector('.bulk-tags .primary').click()");
+      assert.equal(await run("!!document.querySelector('.bulk-tags [role=alert]').textContent"), true);
+    }
     if (exit === 'Escape') await pressEscape();
     else await ev(`document.querySelector('${bulkDialog} .sheet-actions:last-child button:last-child').click()`);
     assert.equal(await run(`!document.querySelector('${bulkDialog}') && !document.querySelector('main').closest('[inert]')
@@ -418,7 +423,12 @@ try {
 
   await ev(`document.querySelector('main button.pencil').click()`);
   assert.equal(await run(`!document.querySelector('.inline-edit .wan-address').open`), true);
+  await ev("document.querySelector('.inline-edit .danger').click()");
+  assert.equal(await run("document.querySelector('.inline-edit .primary').disabled && !!document.querySelector('.inline-edit .armed')"), true);
+  await ev("document.querySelector('.inline-edit .cancel').click()");
+  assert.equal(await run("!document.querySelector('.inline-edit .primary').disabled && !document.querySelector('.inline-edit .armed')"), true);
   await ev(`
+    document.querySelector('.inline-edit .artwork summary').click();
     document.querySelector('.inline-edit input[name=name]').value = 'Edited bookmark';
     document.querySelector('.inline-edit input[name=url]').value = 'example.test/docs';
     document.querySelector('.inline-edit .edit-icon-row button:nth-child(3)').click();
@@ -479,6 +489,14 @@ try {
   assert.deepEqual(settings, { scrolled: true, closeFixed: true, navFixed: true, fitsWidth: true, themed: true });
   await ev(`document.querySelector('#lb-prefs label[for="prefs-tab-groups"]').click()`);
   assert.equal(await run(`document.querySelector('#lb-prefs .prefs-panes').scrollTop`), 0);
+  assert.equal(await run(`(() => {
+    const details = document.querySelector('#lb-prefs .prefs-group-del');
+    details.open = true;
+    const button = details.querySelector('button.danger');
+    const style = getComputedStyle(button);
+    return button.offsetHeight >= 44 && style.color !== style.backgroundColor &&
+      style.backgroundColor !== getComputedStyle(document.querySelector('#lb-prefs .prefs-group-rename')).backgroundColor;
+  })()`), true);
   await ev(`document.querySelector('#lb-prefs .close').click()`);
   console.log('PASS settings scroll independently with fixed controls and theme colors');
   const point = await run(`(()=>{const r=document.querySelector('li[data-item]').getBoundingClientRect();return {x:r.left+25,y:r.top+20}})()`);
@@ -497,7 +515,7 @@ try {
   console.log('PASS touch hold selects; scrolling cancels hold');
 
   await ev(`document.getElementById('lb-add').click();document.documentElement.style.setProperty('--lb-vh','360px')`);
-  const fits = await run(`(()=>{const s=document.getElementById('lb-sheet');const r=s.getBoundingClientRect();s.scrollTop=s.scrollHeight;const b=document.querySelector('#lb-sheet button[type=submit]').getBoundingClientRect();return {top:r.top,bottom:r.bottom,scroll:s.scrollHeight>s.clientHeight,target:b.height,saveTop:b.top,saveBottom:b.bottom}})()`);
+  const fits = await run(`(()=>{const s=document.getElementById('lb-sheet');const r=s.getBoundingClientRect();const content=s.querySelector('.editor-content');content.scrollTop=content.scrollHeight;const b=document.querySelector('#lb-sheet button[type=submit]').getBoundingClientRect();return {top:r.top,bottom:r.bottom,scroll:content.scrollHeight>content.clientHeight,target:b.height,saveTop:b.top,saveBottom:b.bottom}})()`);
   assert.ok(fits.top >= 0 && fits.bottom <= 360 && fits.scroll && fits.target >= 44 && fits.saveTop >= fits.top && fits.saveBottom <= fits.bottom, JSON.stringify(fits));
   await screenshot('mobile-keyboard-space');
   assert.equal(c.errs.length, 0, JSON.stringify(c.errs));

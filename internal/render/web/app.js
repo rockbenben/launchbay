@@ -299,6 +299,8 @@
     fUrl.value = '';
     fWan.value = '';
     addWAN.open = false;
+    addArtwork.open = false;
+    form.querySelector('.editor-content').scrollTop = 0;
     wanErr.textContent = '';
     fTitle.value = '';
     fDesc.value = '';
@@ -485,7 +487,18 @@
   const isLightNow = () => currentTheme() === 'light' || (currentTheme() === 'auto' && colorPreference.matches);
   const themeBtn = $('#lb-theme-quick');
   themeBtn.title = themeBtn.getAttribute('aria-label');
+  const gear = 'M10 3h4l.6 2.2 2 .9 2.1-1.1 2.1 3.5-1.7 1.7v3.6l1.7 1.7-2.1 3.5-2.1-1.1-2 .9L14 21h-4l-.6-2.2-2-.9L5.3 19l-2.1-3.5 1.7-1.7v-3.6L3.2 8.5 5.3 5l2.1 1.1 2-.9Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0';
   const SVG_NS = 'http://www.w3.org/2000/svg';
+  function icon(d, cls = 'mobile-icon') {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', cls);
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+    return svg;
+  }
   const makeThemeIcon = (lightNow) => {
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'theme-ico');
@@ -600,7 +613,13 @@
       document.documentElement.style.setProperty('--lb-vh', viewport.height + 'px');
       document.documentElement.style.setProperty('--lb-vtop', viewport.offsetTop + 'px');
     };
-    viewport.addEventListener('resize', fitViewport);
+    viewport.addEventListener('resize', () => {
+      fitViewport();
+      requestAnimationFrame(() => {
+        const field = document.activeElement;
+        if (field?.closest('.editor-content, .prefs-panes')) field.scrollIntoView({ block: 'nearest' });
+      });
+    });
     viewport.addEventListener('scroll', fitViewport);
     fitViewport();
   }
@@ -734,6 +753,42 @@
   // 从前两颗都是 .fld 那张脸，实测并排等宽等色，主操作只能靠读字认（batch11 P8）。
   const saveBtn = el('button', { type: 'submit', class: 'fld primary', text: T('app.save') });
   const moreBtn = el('button', { type: 'button', class: 'fld more', text: T('app.saveMore'), on: { click: () => submit(true) } });
+  function dialogIcon(path) { return icon(path, 'dialog-icon'); }
+
+  function iconDisclosure(preview, controls) {
+    return el('details', { class: 'artwork' }, [
+      el('summary', {}, [preview.box, el('span', { class: 'change-icon' }, [
+        dialogIcon('M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M16 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0'),
+        T('app.icon.change'),
+      ])]),
+      controls.field,
+    ]);
+  }
+
+  function editorFields(title, group) {
+    return el('div', { class: 'sheet-row2' }, [
+      el('label', { text: T('app.field.title') }, [title]),
+      el('label', { text: T('app.field.group') }, [group]),
+    ]);
+  }
+
+  function addressField(input, error, extra = []) {
+    const control = el('div', { class: 'address-input' }, [
+      dialogIcon('M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2'),
+      input,
+    ]);
+    if (input === fUrl && navigator.clipboard?.readText) {
+      const label = T('app.cmdk.clipboard');
+      control.append(el('button', {
+        type: 'button', class: 'paste-url', 'aria-label': label, title: label,
+        on: { click: pasteAddress },
+      }, [dialogIcon('M9 5H5v16h14V5h-4M9 3h6v4H9z')]));
+    }
+    return el('div', { class: 'fld-group' }, [
+      el('label', { for: input.id, text: T('app.field.url') }), control, error, ...extra,
+    ]);
+  }
+
   const addPreview = makeCardPreview();
   let addSiteIcon;
   const refreshAddPreview = () => addPreview.update({
@@ -744,6 +799,7 @@
     iconImg: addSiteIcon?.previewSrc(),
   });
   addSiteIcon = siteIconControls(fIcon, fUrl, () => !sheet.hidden, refreshAddPreview);
+  const addArtwork = iconDisclosure(addPreview, addSiteIcon);
   fTitle.addEventListener('input', refreshAddPreview);
   fDesc.addEventListener('input', refreshAddPreview);
   fIcon.addEventListener('change', refreshAddPreview);
@@ -761,30 +817,29 @@
     novalidate: '',
     on: { submit: (e) => { e.preventDefault(); submit(false); } },
   }, [
-    addPreview.box,
-    el('div', { class: 'fld-group' }, [el('label', { text: T('app.field.url') }, [fUrl]), urlErr, savedHint]),
-    // 字段名与就地编辑统一成「名称」（数据里就是 name）。这里从前叫「标题」、
-    // 就地编辑叫「名字」——同一个东西在两层里两个名字。
-    el('div', { class: 'sheet-row2' }, [
-      el('label', { text: T('app.field.title') }, [fTitle]),
-      el('label', { text: T('app.field.group') }, [fGroup]),
-    ]),
-    fNewGroupLabel,
-    fGroupShapeWrap,
-    el('div', { class: 'sheet-extra' }, [
+    el('div', { class: 'editor-content' }, [
+      addArtwork,
+      addressField(fUrl, urlErr, [savedHint]),
+      editorFields(fTitle, fGroup),
+      fNewGroupLabel,
+      fGroupShapeWrap,
       el('label', { text: T('app.field.desc') }, [fDesc]),
       addWAN,
-      addSiteIcon.field,
     ]),
-    el('div', { class: 'sheet-actions' }, [saveBtn, moreBtn]),
     status,
+    el('div', { class: 'sheet-actions editor-actions' }, [
+      el('button', { type: 'button', class: 'fld cancel', text: T('app.generic.cancel'), on: { click: closeSheet } }),
+      moreBtn, saveBtn,
+    ]),
   ]);
 
   const sheet = el('div', {
     id: 'lb-sheet', class: 'sheet', hidden: 'hidden', role: 'dialog',
     'aria-modal': 'true', 'aria-labelledby': 'lb-sheet-h',
   }, [
-    el('h2', { id: 'lb-sheet-h', text: T('app.sheetTitle') }),
+    el('h2', { id: 'lb-sheet-h' }, [
+      dialogIcon('M18 11V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v16l7-4 2 1M18 14v7m-3.5-3.5h7'), T('app.sheetTitle'),
+    ]),
     form,
     el('button', {
       type: 'button', class: 'fld close', text: '×', 'aria-label': T('app.close'),
@@ -906,7 +961,56 @@
   //
   // 最后一根记着"停在哪一节"——**不是为了这次**（DOM 自己就保持着），是为了下一次
   // 重载/重开。`change` 只在真的换了那颗时响（点已选中的那颗不响）。
+  // Only enhance the embedded panel. The standalone page keeps its native forms.
+  function setupPreferences(root) {
+    const panel = root.querySelector('section.prefs');
+    const look = panel.querySelector('#prefs-pane-look');
+    panel.querySelector('h2').prepend(dialogIcon(gear));
+    const navIcons = {
+      'prefs-tab-look': 'M3 11l9-8 9 8M5 9v12h14V9M10 21v-7h4v7',
+      'prefs-tab-groups': 'M3 5h6l2 3h10v12H3z',
+      'prefs-tab-out': 'M3 5v5h5M4 9a9 9 0 1 1 0 7M12 7v5l3 2',
+      'prefs-tab-pin': 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+    };
+    for (const label of panel.querySelectorAll('.prefs-nav label')) {
+      if (navIcons[label.htmlFor]) label.prepend(dialogIcon(navIcons[label.htmlFor]));
+    }
+    for (const input of look.querySelectorAll('#lb-page-title, #lb-prefs-language')) {
+      const field = input.closest('.prefs-field');
+      const value = input.selectedOptions?.[0]?.textContent || input.value || T('app.prefs.unset');
+      const summary = el('summary', { text: field.querySelector('.prefs-label').textContent }, [el('span', { text: value })]);
+      const details = el('details', { class: 'pref-disclosure' }, [summary]);
+      field.before(details);
+      details.append(field);
+    }
+    const more = el('details', { class: 'pref-disclosure' }, [el('summary', { text: T('app.prefs.appearance') })]);
+    const advanced = look.querySelectorAll(':scope > .prefs-row:has([name=addrLevel],[name=layout],.prefs-bg)');
+    if (advanced.length) {
+      advanced[0].before(more);
+      more.append(...advanced);
+    }
+    const opening = look.querySelector(':scope > h3:last-of-type');
+    const rows = [...look.querySelectorAll(':scope > .prefs-sec:last-of-type ~ .prefs-row')];
+    if (opening && rows.length) {
+      const toggle = el('button', { type: 'button', text: opening.textContent, 'aria-expanded': 'false' });
+      opening.classList.add('opening');
+      opening.replaceChildren(toggle);
+      const expand = on => {
+        toggle.setAttribute('aria-expanded', String(on));
+        for (const row of rows) row.hidden = !on;
+      };
+      toggle.addEventListener('click', () => expand(rows[0].hidden));
+      expand(false);
+    }
+    const footer = panel.querySelector('.prefs-foot');
+    footer.classList.add('prefs-done');
+    footer.append(
+      el('button', { type: 'button', class: 'primary', text: T('app.generic.done'), on: { click: prefsClose } }),
+    );
+  }
+
   function wirePrefsPanel(root) {
+    setupPreferences(root);
     wireFileNames(root);
     wireGroupRename(root);
     for (const r of root.querySelectorAll('.prefs-tab')) {
@@ -1488,7 +1592,11 @@
         select.dispatchEvent(new Event('change', { bubbles: true }));
         return true;
       }).catch(() => {
-        if (upload === current && active()) status.textContent = T(errorKey);
+        if (upload === current && active()) {
+          status.textContent = T(errorKey);
+          status.closest('details').open = true;
+          status.scrollIntoView({ block: 'nearest' });
+        }
         return false;
       }).finally(() => {
         if (upload === current) {
@@ -1969,7 +2077,9 @@
     input.setAttribute('aria-describedby', hintID + ' ' + error.id);
     input.addEventListener('input', () => { error.textContent = ''; });
     return el('details', { class: 'wan-address', open: input.value ? '' : null }, [
-      el('summary', { class: 'fld', text: T('app.field.wan') }),
+      el('summary', { class: 'fld' }, [
+        dialogIcon('M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18'), T('app.field.wan'),
+      ]),
       input,
       el('p', { id: hintID, class: 'prefs-hint', text: T('app.wan.hint') }),
       error,
@@ -3261,21 +3371,11 @@
     document.addEventListener('click', dismiss);
     document.addEventListener('focusin', dismiss);
 
-    const icon = d => {
-      const svg = document.createElementNS(SVG_NS, 'svg');
-      svg.setAttribute('aria-hidden', 'true');
-      svg.setAttribute('viewBox', '0 0 24 24');
-      svg.setAttribute('class', 'mobile-icon');
-      const path = document.createElementNS(SVG_NS, 'path');
-      path.setAttribute('d', d);
-      svg.append(path);
-      return svg;
-    };
     const [recent, tags] = tabs.querySelectorAll('summary');
     tools.children[1]?.prepend(icon('M3 7h5m4 0h9M3 17h9m4 0h5M8 4h4v6H8zM12 14h4v6h-4z'));
     recent.prepend(icon('M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2'));
     tags.prepend(icon('M3 4h9l9 9-8 8-10-10Z M8 8h.01'));
-    const settingsIcon = icon('M10 3h4l.6 2.2 2 .9 2.1-1.1 2.1 3.5-1.7 1.7v3.6l1.7 1.7-2.1 3.5-2.1-1.1-2 .9L14 21h-4l-.6-2.2-2-.9L5.3 19l-2.1-3.5 1.7-1.7v-3.6L3.2 8.5 5.3 5l2.1 1.1 2-.9Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0');
+    const settingsIcon = icon(gear);
     const sync = () => {
       close();
       if (desktop.matches) {
@@ -3440,6 +3540,11 @@
     // 这条动作只在 `navigator.clipboard?.readText` 真的存在时才会被列进面板
     // （见 cmdkRender），下面两道判据是**贴进来不像网址**与**系统拒了权限**。
     openSheet(true);
+    pasteAddress();
+  }
+
+  function pasteAddress() {
+    const previous = fUrl.value;
     const gen = sheetGen;
     if (!navigator.clipboard?.readText) {
       say(T('app.clip.denied'), 'warn');
@@ -3447,7 +3552,7 @@
       return;
     }
     navigator.clipboard.readText().then((t) => {
-      if (gen !== sheetGen || sheet.hidden || fUrl.value) return;
+      if (gen !== sheetGen || sheet.hidden || fUrl.value !== previous) return;
       const u = (t || '').trim();
       if (!siteIconOrigin(u)) {
         say(T('app.clip.noturl'), 'warn');
@@ -3455,9 +3560,10 @@
         return;
       }
       fUrl.value = u;
+      fUrl.dispatchEvent(new Event('input', { bubbles: true }));
       resolveNow();
     }).catch(() => {
-      if (gen !== sheetGen || sheet.hidden || fUrl.value) return;
+      if (gen !== sheetGen || sheet.hidden || fUrl.value !== previous) return;
       say(T('app.clip.noread'), 'warn');
       fUrl.focus();
     });
@@ -4073,6 +4179,8 @@
     const itemPath = `groups/${gid}/items/${item.id}`;
     const f = (k, v) => el('input', { type: 'text', class: 'fld', name: k, value: v, autocomplete: 'off' });
     const n = f('name', name), d = f('desc', desc), u = f('url', url), w = f('urls/wan', wan);
+    d.placeholder = T('app.ph.desc');
+    u.id = 'lb-edit-url';
     u.inputMode = w.inputMode = 'url';
     const addressError = el('p', { id: 'lb-edit-url-error', class: 'sheet-status bad fieldmsg', role: 'alert' });
     u.setAttribute('aria-describedby', addressError.id);
@@ -4106,7 +4214,11 @@
     ic.addEventListener('change', refreshEditPreview);
     refreshEditPreview();
     let saving = false;
-    const save = el('button', { type: 'submit', class: 'fld primary', text: T('app.generic.save') });
+    const save = el('button', { type: 'submit', class: 'fld primary', text: T('app.edit.save') });
+    const cancel = el('button', {
+      type: 'button', class: 'fld cancel', text: T('app.generic.cancel'),
+      on: { click: () => armed ? disarmDelete() : closeEdit() },
+    });
     const feedback = el('p', { class: 'sheet-status bad fieldmsg', role: 'alert' });
     async function writeEdit(ops, what) {
       saving = save.disabled = del.disabled = true;
@@ -4133,7 +4245,7 @@
       gs.append(o);
     }
 
-    const undo = el('p', { class: 'edit-undo', text: T('app.delete.undoHint') });
+    const undo = el('p', { class: 'edit-undo', role: 'status', text: T('app.delete.undoHint') });
     // 删除是**两步**，两步都在这一格里走完：第一下把那颗键换成"确定删掉？"并露出
     // 那句"还能用回退找回来"，第二下才发 op。为什么不用 confirm()——那是 §8.8
     // 早就判过一次的：样式不可控、移动端常常直接不出现，而它是唯一挡在"手滑删掉
@@ -4143,6 +4255,7 @@
     function disarmDelete() {
       clearTimeout(armTimer);
       armed = false;
+      save.disabled = saving;
       del.classList.remove('armed');
       del.textContent = T('app.delete.item');
       undo.hidden = true;
@@ -4154,6 +4267,7 @@
           if (saving) return;
           if (!armed) {
             armed = true;
+            save.disabled = true;
             del.classList.add('armed');
             del.textContent = T('app.delete.confirm', name);
             undo.hidden = false;
@@ -4167,11 +4281,11 @@
       },
     });
     const form = el('form', {
-      class: 'sheet inline-edit', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'lb-edit-h',
+      class: 'sheet inline-edit', tabindex: '-1', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'lb-edit-h',
       on: {
         submit: async (e) => {
           e.preventDefault();
-          if (saving) return;
+          if (saving || armed) return;
           const nextURL = u.value.trim() === url.trim() ? url : bookmarkAddress(u.value);
           addressError.textContent = '';
           if (nextURL !== url && !parseableAddress(nextURL)) {
@@ -4228,32 +4342,30 @@
           closeEdit();
         },
       },
-    }, [el('h2', { id: 'lb-edit-h', text: T('app.edit.aria', name || T('app.edit.fallbackName')) }),
-        editPreview.box,
-        el('div', { class: 'sheet-row2' }, [
-          el('label', { text: T('app.field.title') }, [n]),
-          el('label', { text: T('app.field.group') }, [gs]),
-        ]),
-        el('div', { class: 'fld-group' }, [el('label', { text: T('app.field.url') }, [u]), addressError]),
-        el('div', { class: 'sheet-extra' }, [
-          el('label', { text: T('app.field.desc') }, [d]),
-          editWAN,
-          siteIcon.field,
-        ]),
-        feedback,
-        el('div', { class: 'row' }, [
-          save,
-          el('button', { type: 'button', class: 'fld', text: T('app.generic.cancel'), on: { click: () => closeEdit() } }),
-        ]),
-        el('div', { class: 'row' }, [del]),
-        undo]);
+    }, [
+      el('h2', { id: 'lb-edit-h' }, [
+        dialogIcon('M4 16l12-12a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1zM14 6l4 4M4 16l4 4'), T('app.edit.heading'),
+      ]),
+      el('div', { class: 'editor-content' }, [
+        iconDisclosure(editPreview, siteIcon),
+        editorFields(n, gs),
+        addressField(u, addressError),
+        el('label', { text: T('app.field.desc') }, [d]),
+        editWAN,
+      ]),
+      feedback, undo,
+      el('div', { class: 'row editor-actions' }, [del, save, cancel]),
+      el('button', { type: 'button', class: 'fld close', text: '×', 'aria-label': T('app.close'), on: { click: closeEdit } }),
+    ]);
+    form.addEventListener('input', () => { if (armed) disarmDelete(); });
     undo.hidden = true;
     document.body.append(form);
     openEdit = { opener, form };
     // 不调这一句，Tab 会一路走进面板背后那张被遮住的页面上去（`syncTrap` 那一
     // 族的判据是 DOM 里最后出现的那一层，这一份是刚 append 的，正好在最上面）。
     syncTrap();
-    n.focus();
+    if (matchMedia('(max-width:620px) and (pointer:coarse)').matches) form.focus();
+    else n.focus();
   }
 
   // ── 分组级的布局切换（§8.3：tiles 磁贴 / list 单行） ──────────────────────
@@ -4369,6 +4481,10 @@
   multiBtn.title = multiBtn.getAttribute('aria-label');
   multiBtn.addEventListener('click', () => { if (multi.on) exitMulti(); else enterMulti(); });
   const bar = el('div', { class: 'multibar', hidden: 'hidden', role: 'toolbar', 'aria-label': T('app.multi.aria') });
+  // The toolbar can wrap to several rows on phones and in longer translations.
+  if (window.ResizeObserver) new ResizeObserver(() => {
+    if (!bar.hidden) document.body.style.setProperty('--multi-height', bar.offsetHeight + 'px');
+  }).observe(bar);
   body.append(bar);
 
   function paintMulti() {
@@ -4404,6 +4520,7 @@
     body.dataset.multi = 'on';
     paintPicked();
     multi.hint = showBanner(T('app.multi.hint'));
+    multi.hint.classList.add('multi-hint');
   }
   function exitMulti() {
     const focus = document.activeElement;
@@ -4467,8 +4584,8 @@
     // **每一组都要在**：[data-gid] 而不是 section[data-gid]——大卡带的组容器是
     // ul.feat-row，写成 section 时「移动到」那一份名单里**根本没有大卡组**。
     const groups = groupsOnPage();
-    const dlg = el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': T('app.move.aria') }, [
-      el('h2', { text: T('app.move.title', picked.length) }),
+    const dlg = el('div', { class: 'sheet bulk-move', role: 'dialog', 'aria-modal': 'true', 'aria-label': T('app.move.aria') }, [
+      el('h2', {}, [dialogIcon('M3 5h6l2 3h10v12H3zM9 14h7m-3-3 3 3-3 3'), T('app.move.title', picked.length)]),
       el('div', { class: 'sheet-actions' }, groups.map((g) => el('button', {
         type: 'button', class: 'fld', text: groupLabel(g.dataset.gid, groupName(g)),
         on: {
@@ -4508,17 +4625,39 @@
     const picked = pickedItems();
     if (!picked.length) return;
     const input = el('input', { type: 'text', class: 'fld', placeholder: T('app.tags.ph'), autocomplete: 'off' });
-    const dlg = el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': T('app.tags.aria') }, [
-      el('h2', { text: T('app.tags.title', picked.length) }),
-      el('label', { text: T('app.tags.label') }, [input]),
+    const tags = () => input.value.split(/[\s,，]+/).filter(Boolean);
+    const choices = el('div', { class: 'tag-choices' });
+    const error = el('p', { class: 'sheet-status bad', role: 'alert' });
+    const refresh = () => {
+      error.textContent = '';
+      const selected = new Set(tags());
+      for (const button of choices.children) button.setAttribute('aria-pressed', String(selected.has(button.textContent)));
+    };
+    input.addEventListener('input', refresh);
+    // Offer only values that round-trip through the existing tag separators.
+    const existing = new Set(picked.flatMap(li => (li.dataset.tags || '').split('\n')));
+    for (const tag of existing) {
+      if (!tag || /[\s,，]/.test(tag)) continue;
+      choices.append(el('button', {
+        type: 'button', text: tag, 'aria-pressed': 'false',
+        on: { click: () => {
+          const current = tags();
+          input.value = (current.includes(tag) ? current.filter(t => t !== tag) : [...current, tag]).join(' ');
+          refresh();
+        } },
+      }));
+    }
+    const dlg = el('div', { class: 'sheet bulk-tags', role: 'dialog', 'aria-modal': 'true', 'aria-label': T('app.tags.aria') }, [
+      el('h2', {}, [dialogIcon('M3 4h9l9 9-8 8-10-10Z M8 8h.01'), T('app.tags.title', picked.length)]),
+      el('label', { text: T('app.tags.label') }, [input]), error, choices,
+      el('p', { class: 'hint', text: T('app.tags.replace') }),
       el('div', { class: 'sheet-actions' }, [
         el('button', {
-          // 按钮与条上那枚同名「打标签」：从前这里是「打上标签」，同一个动作两套词。
-          type: 'button', class: 'fld', text: T('app.tags.label'),
+          type: 'button', class: 'fld primary', text: T('app.generic.save'),
           on: {
             click: async () => {
-              const list = input.value.split(/[\s,，]+/).map((t) => t.trim()).filter(Boolean);
-              if (!list.length) { showBanner(T('app.tags.empty')); return; }
+              const list = tags();
+              if (!list.length) { error.textContent = T('app.tags.empty'); input.focus(); return; }
               closeTransientDialog(dlg);
               const ops = picked.map((li) => ({
                 op: 'set',
@@ -4551,8 +4690,8 @@
     // `n.append(c)`，而 append 会把非节点参数**转成文字**——传 null 就在页面上
     // 落出一行 "null"（选中 ≤8 条是常态，那一行每次都出现）。
     const more = names.length > SHOWN ? [el('p', { class: 'hint', text: T('app.delete.more', names.length - SHOWN) })] : [];
-    const dlg = el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': T('app.delete.aria') }, [
-      el('h2', { text: T('app.delete.bulk', names.length) }),
+    const dlg = el('div', { class: 'sheet bulk-delete', role: 'dialog', 'aria-modal': 'true', 'aria-label': T('app.delete.aria') }, [
+      el('h2', {}, [dialogIcon('M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7'), T('app.delete.bulk', names.length)]),
       list, ...more,
       el('p', { class: 'hint', text: T('app.delete.undoHint') }),
       el('div', { class: 'sheet-actions' }, [
