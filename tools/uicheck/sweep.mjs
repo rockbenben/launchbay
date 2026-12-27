@@ -463,7 +463,7 @@ await step('多选 → 打标签', async () => {
   const r2 = await ev(`const d=window.__dlg; if(!d) return 'NO-DIALOG';
     const i=d.querySelector('input'); if(!i) return 'NO-INPUT';
     i.value='扫的标签'; i.dispatchEvent(new Event('input',{bubbles:true}));
-    const b=[...d.querySelectorAll('button')].find(x=>x.textContent.trim()==='标签');
+    const b=d.querySelector('.sheet-actions button.primary');
     if(!b) return 'NO-OK:'+[...d.querySelectorAll('button')].map(x=>x.textContent.trim()).join('|');
     b.click(); return 'tagged'`);
   await sleep(1200);
@@ -479,7 +479,9 @@ await step('多选 → 删掉', async () => {
   await longPress('tiles-1', one); await sleep(800);
   const on = await multiOn();
   const r1 = await barButton('删掉'); await sleep(500);
-  const r2 = await ev(`const b=[...document.querySelectorAll('.sheet button.danger')].pop(); if(!b) return 'NO-CONFIRM';
+  const r2 = await ev(`const picked=[...document.querySelectorAll('li.sel-mark')];
+    if(picked.length!==1 || picked[0].dataset.item!==${JSON.stringify(one)}) return 'WRONG-SELECTION';
+    const b=document.querySelector('.bulk-delete button.danger'); if(!b) return 'NO-CONFIRM';
     b.click(); return 'confirmed'`);
   return `multi=${on} / ${r1} / ${r2}`;
 }, { wait: 3000, outcome: shrank('tiles-1') });
