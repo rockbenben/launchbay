@@ -82,14 +82,14 @@ func TestRevertPage_把版本列成人认得出的样子(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, want := range []string{
-		`action="/revert"`,           // 表单指向第二步
-		`name="to-rev"`,              // 那一族的字段名
-		"<legend>选择历史版本</legend>",    // 组标题（读屏软件靠它知道这一组 radio 是什么）
-		"第 1 版",                      // 版本号
-		"1 条书签",                      // 条目数
-		"NAS",                        // 分组名
-		"会自动为当前状态保存快照",               // 后果写死
-		"返回书签页",                      // 返回徽标回档案页，不是回管理页
+		`action="/revert"`,        // 表单指向第二步
+		`name="to-rev"`,           // 那一族的字段名
+		"<legend>选择历史版本</legend>", // 组标题（读屏软件靠它知道这一组 radio 是什么）
+		"第 1 版",                   // 版本号
+		"1 条书签",                   // 条目数
+		"NAS",                     // 分组名
+		"会自动为当前状态保存快照",            // 后果写死
+		"返回书签页",                   // 返回徽标回档案页，不是回管理页
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("页面上少了 %q——一个只有版本号的列表回答不了「退哪一版」", want)
