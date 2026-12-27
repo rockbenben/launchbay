@@ -79,6 +79,19 @@ try {
     assert.equal(shortcuts.length, 4);
     assert.equal(new Set(shortcuts).size, shortcuts.length);
     assert.equal(await run(`!!document.querySelector('.desk-tabs')`), true);
+    const headerPalette = await run(`(() => {
+      const style = selector => getComputedStyle(document.querySelector(selector));
+      const header = style('.bookmark-header');
+      const dialog = style('#lb-sheet');
+      return {
+        shared: ['--ink', '--ink2', '--surface', '--ring'].every(key =>
+          header.getPropertyValue(key) === dialog.getPropertyValue(key)),
+        badges: style('.link-mode').backgroundColor === style('.profmenu .badge').backgroundColor,
+        search: style('.search-key').display === 'none' ||
+          style('.search-key').backgroundColor === style('.profmenu .badge').backgroundColor,
+      };
+    })()`);
+    assert.deepEqual(headerPalette, { shared: true, badges: true, search: true }, `Header palette at ${width}px`);
     assert.equal(await run(`document.querySelectorAll('#lb-add').length`), 1);
     assert.equal(await run(`document.querySelectorAll('#lb-prefs-open').length`), 1);
     if (width === 390) {

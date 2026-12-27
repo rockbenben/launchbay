@@ -12,7 +12,7 @@
 .bookmark-header{padding-bottom:12px}
 .bookmark-header .link-mode{background:var(--surface);border-color:var(--line-s);color:var(--ink2);font-weight:500;border-radius:999px;padding:3px 10px}
 .bookmark-header .link-mode[role=button]{cursor:pointer;transition:border-color .14s ease,background .14s ease,color .14s ease}
-.bookmark-header .link-mode[role=button]:hover,.bookmark-header .link-mode[role=button]:focus-visible{border-color:var(--accent);color:var(--accent);background:var(--accent-tint)}
+.bookmark-header .link-mode[role=button]:hover,.bookmark-header .link-mode[role=button]:focus-visible{border-color:var(--accent);color:var(--accent);background:var(--card)}
 .bookmark-header .link-mode[role=button]:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
 .bookmark-header .search .search-clear{display:grid;place-items:center;flex:0 0 32px;align-self:stretch;
   padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink2);box-shadow:none}
@@ -488,6 +488,7 @@ html[data-restore] .card,html[data-restore] .plain,html[data-restore] .feat-card
 
 
 /* Shared bookmark navigation, shortcuts and search. */
+html:has(.bookmark-header)[data-theme=dark]{--desk-type:var(--ink)}
 html:has(.bookmark-header):not([data-theme=dark]){
   --desk-paper:#f9f8f2;--desk-type:#20211d;--desk-muted:#67685e;--desk-rule:#deded4;--desk-brand:#c3371d}
 @media (prefers-color-scheme:dark){
@@ -691,7 +692,7 @@ body:not([data-profile-view=dense],[data-profile-view=wall]) #main-content>secti
   .desk-brand{font-size:clamp(17px,5.3vw,23px);gap:6px;letter-spacing:-.8px}
   .desk-brand::before{width:1.2em;height:1.2em}
   .bookmark-header .link-mode{grid-area:1/2;max-width:14vw;overflow:hidden;text-overflow:ellipsis;
-    font-size:11px;padding:2px 6px;background:var(--desk-row,transparent);color:var(--desk-text);border-color:var(--desk-border)}
+    font-size:11px;padding:2px 6px}
   .bookmark-header>nav{grid-area:1/3;gap:0;flex-wrap:nowrap;justify-content:flex-end;margin:0}
   .bookmark-header .theme-quick{order:-1}
   .bookmark-header:not(:has(.desk-tabs))>nav{grid-column:1/-1}
@@ -804,14 +805,15 @@ body:not([data-profile-view=dense],[data-profile-view=wall]) #main-content>secti
   }
 }
 
-/* Dialog surfaces use the same paper, ink and accent as the bookmark board. */
-:is(.sheet,.cmdk,.multibar,.prefs){
+/* Navigation and dialogs share the board palette, including hover and focus states. */
+:is(.bookmark-header,.sheet,.cmdk,.multibar,.prefs){
   --paper:var(--desk-paper,var(--bg));--ink:var(--desk-type,CanvasText);
   --accent:var(--ink);--on-accent:var(--paper);--mark:var(--desk-brand,#ff9377);
   --ring:var(--mark);--ink2:color-mix(in srgb,var(--ink) 70%,var(--paper));
   --surface:color-mix(in srgb,var(--ink) 6%,var(--paper));
   --accent-tint:var(--surface);--line:color-mix(in srgb,var(--ink) 12%,var(--paper));
   --line-s:color-mix(in srgb,var(--ink) 22%,var(--paper));color:var(--ink)}
+.bookmark-header{--card-hi:var(--surface)}
 .sheet,.cmdk{--pad:26px;background:var(--paper);border:1px solid var(--line);
   border-radius:24px;box-shadow:0 0 0 100vmax #18191065,0 22px 72px #19191030,0 2px 5px #19191012}
 .dialog-icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
