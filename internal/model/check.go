@@ -43,6 +43,7 @@ var (
 	AddrValues           = []string{AddrHost, AddrFull, AddrNone}
 	DesktopDensityValues = []string{"compact", "comfortable"}
 	SearchPositionValues = []string{"center", "header"}
+	CardBackgroundValues = []string{"show", "hide"}
 
 	// GroupLayoutValues 是**一个分组内部**条目的排法：tiles 磁贴 / list 单列 /
 	// feature 大卡（大卡那一档会被渲染层挪到页面顶部独占一块，见 LayoutFeature）。
@@ -205,8 +206,10 @@ var allowedView = valueSet(ViewValues)
 
 var allowedDesktopDensity = valueSet(DesktopDensityValues)
 var allowedSearchPosition = valueSet(SearchPositionValues)
+var allowedCardBackground = valueSet(CardBackgroundValues)
 
 func ValidSearchPosition(s string) bool { return allowedSearchPosition[s] }
+func ValidCardBackground(s string) bool { return allowedCardBackground[s] }
 
 func ValidDesktopDensity(s string) bool { return allowedDesktopDensity[s] }
 
@@ -506,6 +509,9 @@ func (p *Profile) Validate() error {
 	}
 	if p.SearchPosition != "" && !ValidSearchPosition(p.SearchPosition) {
 		return fmt.Errorf("%w: profile %q: searchPosition %q 只能是 %s（或留空）", ErrValidation, p.ID, p.SearchPosition, strings.Join(SearchPositionValues, "/"))
+	}
+	if p.CardBackground != "" && !ValidCardBackground(p.CardBackground) {
+		return fmt.Errorf("%w: profile %q: cardBackground %q 只能是 %s（或留空）", ErrValidation, p.ID, p.CardBackground, strings.Join(CardBackgroundValues, "/"))
 	}
 	// 空串放过，与 View 同一形状、同一理由（2026-10-19）：这一格比老盘晚，
 	// 判它坏档等于一次升级把全机器的档案变成坏档。空 = 没选过 = host，

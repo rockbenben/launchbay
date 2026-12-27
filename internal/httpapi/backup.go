@@ -74,6 +74,7 @@ type backupSettings struct {
 	View            *string `json:"view,omitempty"`
 	DesktopDensity  *string `json:"desktopDensity,omitempty"`
 	SearchPosition  *string `json:"searchPosition,omitempty"`
+	CardBackground  *string `json:"cardBackground,omitempty"`
 	AddrLevel       *string `json:"addrLevel,omitempty"`
 	PageTitle       *string `json:"pageTitle,omitempty"`
 	Language        *string `json:"language,omitempty"`
@@ -189,6 +190,7 @@ func settingsOf(p *model.Profile) *backupSettings {
 		AddrLevel:       &addr,
 		DesktopDensity:  &p.DesktopDensity,
 		SearchPosition:  &p.SearchPosition,
+		CardBackground:  &p.CardBackground,
 		PageTitle:       &title,
 		Language:        &lang,
 		LinkMode:        &link,
@@ -483,6 +485,10 @@ func checkBackupSettings(st *backupSettings) *backupError {
 		return backupErr(http.StatusUnprocessableEntity, apierr.FieldInvalid, "backup.err.settings",
 			"searchPosition 只能是 "+strings.Join(model.SearchPositionValues, "|"))
 	}
+	if st.CardBackground != nil && *st.CardBackground != "" && !model.ValidCardBackground(*st.CardBackground) {
+		return backupErr(http.StatusUnprocessableEntity, apierr.FieldInvalid, "backup.err.settings",
+			"cardBackground 只能是 "+strings.Join(model.CardBackgroundValues, "|"))
+	}
 	if st.AddrLevel != nil && *st.AddrLevel != "" && !model.ValidAddrLevel(*st.AddrLevel) {
 		return backupErr(http.StatusUnprocessableEntity, apierr.FieldInvalid, "backup.err.settings",
 			"第二行只能是 "+strings.Join(model.AddrValues, "|"))
@@ -535,6 +541,10 @@ func (s *Server) applyBackupSettings(id string, st *backupSettings) ([]string, e
 		if st.SearchPosition != nil {
 			p.SearchPosition = *st.SearchPosition
 			written = append(written, "searchPosition")
+		}
+		if st.CardBackground != nil {
+			p.CardBackground = *st.CardBackground
+			written = append(written, "cardBackground")
 		}
 		if st.AddrLevel != nil {
 			p.AddrLevel = *st.AddrLevel

@@ -61,14 +61,15 @@ func (s *Server) handlePrefs(w http.ResponseWriter, r *http.Request) {
 	view, hasView := r.Form["view"]
 	density, hasDensity := r.Form["desktopDensity"]
 	position, hasPosition := r.Form["searchPosition"]
+	cardBg, hasCardBg := r.Form["cardBackground"]
 	addr, hasAddr := r.Form["addrLevel"]
 	lang, hasLang := r.Form["language"]
 	link, hasLink := r.Form["linkMode"]
-	hasProfilePrefs := hasTheme || hasLayout || hasTitle || hasView || hasAddr || hasDensity || hasPosition || hasLang
+	hasProfilePrefs := hasTheme || hasLayout || hasTitle || hasView || hasAddr || hasDensity || hasPosition || hasCardBg || hasLang
 	if !hasProfilePrefs && !hasLink {
 		// "没说要改什么"不是"什么都不做然后成功"：那会让一个拼错的字段名
 		// 静默返回 303，而调用方以为改成了。
-		why := "要带 theme、layout、view、addrLevel、desktopDensity、searchPosition、language、linkMode 或 title 至少一个"
+		why := "要带 theme、layout、view、addrLevel、desktopDensity、searchPosition、cardBackground、language、linkMode 或 title 至少一个"
 		writeFieldErrors(w, http.StatusUnprocessableEntity, []fieldError{
 			{Kind: apierr.FieldInvalid, Field: "theme", Reason: why},
 			{Kind: apierr.FieldInvalid, Field: "layout", Reason: why},
@@ -77,6 +78,7 @@ func (s *Server) handlePrefs(w http.ResponseWriter, r *http.Request) {
 			{Kind: apierr.FieldInvalid, Field: "addrLevel", Reason: why},
 			{Kind: apierr.FieldInvalid, Field: "desktopDensity", Reason: why},
 			{Kind: apierr.FieldInvalid, Field: "searchPosition", Reason: why},
+			{Kind: apierr.FieldInvalid, Field: "cardBackground", Reason: why},
 			{Kind: apierr.FieldInvalid, Field: "language", Reason: why},
 			{Kind: apierr.FieldInvalid, Field: "linkMode", Reason: why},
 		})
@@ -108,6 +110,11 @@ func (s *Server) handlePrefs(w http.ResponseWriter, r *http.Request) {
 	if hasPosition && (len(position) != 1 || !model.ValidSearchPosition(position[0])) {
 		writeFieldErrors(w, http.StatusUnprocessableEntity,
 			[]fieldError{{Kind: apierr.FieldInvalid, Field: "searchPosition", Reason: "只能是 " + strings.Join(model.SearchPositionValues, "|")}})
+		return
+	}
+	if hasCardBg && (len(cardBg) != 1 || !model.ValidCardBackground(cardBg[0])) {
+		writeFieldErrors(w, http.StatusUnprocessableEntity,
+			[]fieldError{{Kind: apierr.FieldInvalid, Field: "cardBackground", Reason: "只能是 " + strings.Join(model.CardBackgroundValues, "|")}})
 		return
 	}
 	// addrLevel 与 view 同一条纪律：枚举里没有空串，留空是"没选过"（读侧形状），
@@ -174,6 +181,9 @@ func (s *Server) handlePrefs(w http.ResponseWriter, r *http.Request) {
 		}
 		if hasPosition {
 			p.SearchPosition = position[0]
+		}
+		if hasCardBg {
+			p.CardBackground = cardBg[0]
 		}
 		if hasAddr {
 			p.AddrLevel = addr[0]

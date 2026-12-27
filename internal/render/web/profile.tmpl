@@ -13,7 +13,7 @@
 <style>{{.CSS}}</style>
 <link rel="stylesheet" href="{{.AppCSS}}">
 </head>
-<body data-profile-layout="{{.Profile.Layout}}"{{with .Profile.View}} data-profile-view="{{.}}"{{end}}{{if not .Profile.PageTitle}} data-default-title{{end}}{{with .Profile.SearchPosition}} data-search-position="{{.}}"{{end}}{{with .Profile.DesktopDensity}} data-desktop-density="{{.}}"{{end}}{{with .AddrLevel}} data-addr-level="{{.}}"{{end}} data-profile="{{.Profile.ID}}" data-rev="{{.Rev}}" data-max-group-title="{{.MaxGroupTitleRunes}}"{{with .Add}} data-add="{{.}}" data-add-title="{{$.AddTitle}}"{{end}}>
+<body data-profile-layout="{{.Profile.Layout}}"{{with .Profile.View}} data-profile-view="{{.}}"{{end}}{{if not .Profile.PageTitle}} data-default-title{{end}}{{with .Profile.SearchPosition}} data-search-position="{{.}}"{{end}}{{with .Profile.DesktopDensity}} data-desktop-density="{{.}}"{{end}}{{with .Profile.CardBackground}} data-card-background="{{.}}"{{end}}{{with .AddrLevel}} data-addr-level="{{.}}"{{end}} data-profile="{{.Profile.ID}}" data-rev="{{.Rev}}" data-max-group-title="{{.MaxGroupTitleRunes}}"{{with .Add}} data-add="{{.}}" data-add-title="{{$.AddTitle}}"{{end}}>
 <a class="skip-link" href="#main-content">{{.T "common.skip"}}</a>
 <header class="bookmark-header">
   {{/* 顶栏这行大字是**这一页叫什么**（Profile.PageTitle，可在「页面名字」那一格里改），
@@ -595,6 +595,16 @@
         <button type="submit" name="view" value="groups" aria-pressed="{{if eq .Profile.View "wall"}}false{{else if eq .Profile.View "dense"}}false{{else}}true{{end}}" title="{{.T "profile.view.groups.title"}}">{{.T "profile.view.groups.label"}}</button>
         <button type="submit" name="view" value="wall" aria-pressed="{{if eq .Profile.View "wall"}}true{{else}}false{{end}}" title="{{.T "profile.view.wall.title"}}">{{.T "profile.view.wall.label"}}</button>
         <button type="submit" name="view" value="dense" aria-pressed="{{if eq .Profile.View "dense"}}true{{else}}false{{end}}" title="{{.T "profile.view.dense.title"}}">{{.T "profile.view.dense.label"}}</button>
+      </div>
+    </div>
+  </form>
+
+  <form method="post" action="/prefs" class="prefs-row">
+    <div class="prefs-field">
+      <span class="prefs-label" id="prefs-cardbg-label">{{.T "prefs.cardBackground"}}</span>
+      <div class="prefs-keys" role="group" aria-labelledby="prefs-cardbg-label">
+        <button type="submit" name="cardBackground" value="show" aria-pressed="{{ne .Profile.CardBackground "hide"}}">{{.T "prefs.cardBackground.show"}}</button>
+        <button type="submit" name="cardBackground" value="hide" aria-pressed="{{eq .Profile.CardBackground "hide"}}">{{.T "prefs.cardBackground.hide"}}</button>
       </div>
     </div>
   </form>

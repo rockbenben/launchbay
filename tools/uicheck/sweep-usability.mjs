@@ -109,6 +109,12 @@ try {
       await ev(`document.querySelector('header .search-clear').click(); window.scrollTo({top:0,behavior:'instant'})`);
     } else {
       assert.equal(await run(`document.getElementById('lb-add').parentElement.className`), 'bookmark-header');
+      assert.equal(await run(`getComputedStyle(document.querySelector('a.feat-card'), '::after').content`), 'none');
+      for (const idx of [0, 1]) {
+        await ev(`document.querySelectorAll('.desk-tabs details summary')[${idx}].click()`);
+        assert.equal(await run(`getComputedStyle(document.querySelectorAll('.desk-tabs details summary')[${idx}], '::before').content`), '""');
+        await ev(`document.querySelectorAll('.desk-tabs details summary')[${idx}].click()`);
+      }
     }
     assert.equal(await waitFor(c, `document.querySelector('.gnav a[aria-current="location"]')?.hash === '#f-feat-1'`),
       true, `Navigation should highlight the first visible feature group at ${width}px`);
@@ -306,6 +312,19 @@ try {
     assert.equal(await waitFor(c, `${option}.getAttribute('aria-pressed') === 'true'`), true);
     assert.equal(await run(`document.querySelector('.feat-card').offsetHeight === 120`), density === 'compact');
   }
+  const bgOption = v => `document.querySelector('#lb-prefs button[name=cardBackground][value=${v}]')`;
+  await ev(`${bgOption('hide')}.click()`);
+  assert.equal(await waitFor(c, `document.body.dataset.cardBackground === 'hide' && ${bgOption('hide')}.getAttribute('aria-pressed') === 'true'`), true);
+  assert.equal(await run(`getComputedStyle(document.querySelector('#main-content .feat-card'), '::before').display`), 'none');
+  await send('Page.navigate', { url: srv + '/' });
+  await waitFor(c, `!!document.querySelector('#lb-add:enabled')`, 8000);
+  assert.equal(await run(`document.body.dataset.cardBackground`), 'hide');
+  assert.equal(await run(`getComputedStyle(document.querySelector('#main-content .feat-card'), '::before').display`), 'none');
+  await ev(`document.getElementById('lb-prefs-open').click()`);
+  await waitFor(c, `!!${bgOption('show')}`, 8000);
+  await ev(`${bgOption('show')}.click()`);
+  assert.equal(await waitFor(c, `document.body.dataset.cardBackground === 'show' && ${bgOption('show')}.getAttribute('aria-pressed') === 'true'`), true);
+  assert.notEqual(await run(`getComputedStyle(document.querySelector('#main-content .feat-card'), '::before').display`), 'none');
   const tabs = 'form[action="/prefs/tabs"]';
   const itemLink = 'main a.card[href]';
   const currentTabs = await run(`document.querySelector('${tabs} [aria-pressed=true]').value`);

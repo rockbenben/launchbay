@@ -91,7 +91,7 @@
         }
       }
     },
-    "/app.8472fec4ee78.js": {
+    "/app.7b8cacdd9744.js": {
       "get": {
         "summary": "⑤ 的应用脚本（内容指纹命名，immutable）",
         "x-credential": "none",
@@ -116,7 +116,7 @@
         }
       }
     },
-    "/app.f00987e4a5ba.css": {
+    "/app.9b95552467f4.css": {
       "get": {
         "summary": "⑤/⑥ 的交互样式（内容指纹命名，immutable）",
         "x-credential": "none",
@@ -416,6 +416,7 @@
                     "description": "**整页怎么排**，落 profile.json 的 view，与 theme/layout 同族（台面偏好，不是书签数据：不产生 rev、不写快照）。groups = 一组一节（默认）；wall = 全局视图，各组作为列头排进多栏；dense = 密集视图，磁贴去壳、每条一行「图标 + 名字」（参考 Flare）——去壳**只对精确指针生效**，触摸设备仍走 44px 那一族。空串**不在值集里**：表单要清回默认送 groups，而盘上没有这个键（升级前的形状）在**读侧**是合法的——写侧严、读侧宽，判据见 model 的 Profile.View。渲染成 `<body data-profile-view>`，CSS 那一档全靠它。"
                   },
                   "searchPosition": {"type": "string", "enum": ["center", "header"], "description": "桌面搜索栏默认在标题下方居中，header 放在顶栏。窄屏独占一行。"},
+                  "cardBackground": {"type": "string", "enum": ["show", "hide"], "description": "大卡默认显示彩色图案或自定义图片背景，hide 隐藏大卡背景并改用页面卡片底色。"},
                   "desktopDensity": {
                     "type": "string",
                     "enum": [
@@ -1609,13 +1610,14 @@
                     "type": "object",
                     "properties": {
                       "searchPosition": {"type": "string", "enum": ["center", "header"], "description": "桌面搜索栏默认在标题下方居中，header 放在顶栏。窄屏独占一行。"},
+                      "cardBackground": {"type": "string", "enum": ["", "show", "hide"], "description": "空串或 show 显示大卡背景，hide 隐藏大卡背景。"},
                   "desktopDensity": {
                         "type": "string",
                         "enum": ["", "compact", "comfortable"],
                         "description": "空串恢复为默认的紧凑布局。"
                       }
                     },
-                    "description": "台面偏好十格（含 searchPosition、desktopDensity、档案默认 linkMode 与 backgroundColor）。**键不存在 = 不动它**；backgroundColor 接受 #rgb、#rrggbb 或空串（清除纯色），恢复时保留目标档案的背景图与显示状态。"
+                    "description": "台面偏好十一格（含 searchPosition、cardBackground、desktopDensity、档案默认 linkMode 与 backgroundColor）。**键不存在 = 不动它**；backgroundColor 接受 #rgb、#rrggbb 或空串（清除纯色），恢复时保留目标档案的背景图与显示状态。"
                   },
                   "bookmarks": {
                     "type": "object",

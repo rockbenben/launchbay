@@ -643,3 +643,55 @@ func TestSearchPositionPreferences(t *testing.T) {
 		check(tc.want)
 	}
 }
+
+func TestCardBackgroundPreferences(t *testing.T) {
+	s, h := setup(t)
+	cookie := loginCookie(t, h, "dad", "1234")
+	check := func(want string) {
+		t.Helper()
+		p, err := s.LoadProfile("dad")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.CardBackground != want {
+			t.Fatalf("cardBackground = %q, want %q", p.CardBackground, want)
+		}
+	}
+	check("")
+	for _, body := range []string{"cardBackground=hide", "theme=light"} {
+		if rec := postForm(h, "/prefs", body, cookie); rec.Code != 303 {
+			t.Fatalf("%s: %d %s", body, rec.Code, rec.Body.String())
+		}
+		check("hide")
+	}
+	for _, v := range []string{"", "invalid", "show&cardBackground=hide"} {
+		if rec := postForm(h, "/prefs", "cardBackground="+v, cookie); rec.Code != 422 || !strings.Contains(rec.Body.String(), "cardBackground") {
+			t.Fatalf("%s: %d %s", v, rec.Code, rec.Body.String())
+		}
+		check("hide")
+	}
+	settings := backupOf(t, h, "/api/v1/backup?profile=dad", cookie)["settings"].(map[string]any)
+	if settings["cardBackground"] != "hide" {
+		t.Fatal(settings)
+	}
+	if rec := postForm(h, "/prefs", "cardBackground=show", cookie); rec.Code != 303 {
+		t.Fatal(rec.Code)
+	}
+	check("show")
+	for _, tc := range []struct {
+		settings string
+		code     int
+		want     string
+	}{
+		{`{"theme":"dark"}`, 200, "show"},
+		{`{"cardBackground":"invalid"}`, 422, "show"},
+		{`{"cardBackground":"hide"}`, 200, "hide"},
+		{`{"cardBackground":""}`, 200, ""},
+	} {
+		body := `{"kind":"launchbay-backup","version":1,"profile":"dad","settings":` + tc.settings + "}"
+		if rec := post(h, "/api/v1/restore", body, cookie, ""); rec.Code != tc.code {
+			t.Fatalf("%s: %d %s", body, rec.Code, rec.Body.String())
+		}
+		check(tc.want)
+	}
+}

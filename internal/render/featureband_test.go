@@ -194,6 +194,42 @@ func Test大卡排之间有行距(t *testing.T) {
 	}
 }
 
+func TestHeroCardBackgroundAndCleanControls(t *testing.T) {
+	css := stripCSSComments(readWeb(t, "web/app.css"))
+	if strings.Contains(css, `content:"↗"`) {
+		t.Error("app.css 仍保留大卡右上角的 ↗ 装饰伪元素")
+	}
+	for _, sel := range []string{
+		"body[data-card-background=hide] #main-content .feat-card{",
+		"body[data-card-background=hide] #main-content .feat-card::before",
+		".desk-tabs details[open]>summary::before{",
+		".desk-more[open]>summary::before",
+		".pref-disclosure[open]>summary::before",
+	} {
+		if !strings.Contains(css, sel) {
+			t.Errorf("app.css 缺少规则 %q", sel)
+		}
+	}
+
+	s := seeded(t)
+	save(t, s, "dad", "爸爸的书签", "yt")
+	p, err := s.LoadProfile("dad")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.CardBackground = "hide"
+	if err := s.SaveProfile(p); err != nil {
+		t.Fatal(err)
+	}
+	page, err := renderer(t, s).ProfilePage(PageRequest{ID: "dad"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(page.Body), `data-card-background="hide"`) {
+		t.Error("关闭大卡背景后 body 未输出 data-card-background=\"hide\"")
+	}
+}
+
 // stripStyle 摘掉内联的 `<style>…</style>`，只留标记。
 //
 // **为什么这一族的几条判据需要它**：整页正文里含 base.css，而样式里**提到**

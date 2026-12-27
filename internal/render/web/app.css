@@ -613,7 +613,7 @@ html:is([data-bg],[data-bg-tone]) .shell{--desk-row:var(--card)}
   .desk-more{position:relative}
   .desk-more>summary{width:44px;height:44px;justify-content:center;letter-spacing:2px;
     color:var(--desk-text);border-radius:50%;list-style:none}
-  .desk-more>summary::before,.desk-more>summary::-webkit-details-marker{display:none}
+  .desk-more>summary::before,.desk-more[open]>summary::before,.desk-more>summary::-webkit-details-marker{display:none;content:none}
   .desk-more[open]>summary,.desk-more>summary:hover{background:var(--surface);color:var(--ink)}
   .desk-more .desk-menu{inset-inline:auto 0;width:max-content;max-width:300px;padding:6px}
   .bookmark-header .desk-more button:is(.theme-quick,.multi-toggle){
@@ -625,9 +625,10 @@ html:is([data-bg],[data-bg-tone]) .shell{--desk-row:var(--card)}
   .desk-more .theme-quick::after{content:attr(aria-label)}
   .desk-more .multi-toggle[aria-pressed=true]::before{background:var(--accent)}
   .desk-more .desk-menu button:hover{background:var(--surface)}
-  .desk-tabs summary{font-size:inherit;gap:6px}
+  .desk-tabs summary{font-size:inherit;gap:6px;list-style:none}
+  .desk-tabs summary::-webkit-details-marker{display:none}
   .desk-tabs a,.desk-tabs summary{display:flex;align-items:center;gap:7px}
-  .desk-tabs a::before,.desk-tabs summary::before{content:"";width:15px;height:15px;box-sizing:border-box;margin:0;
+  .desk-tabs a::before,.desk-tabs summary::before,.desk-tabs details[open]>summary::before{content:"";width:15px;height:15px;box-sizing:border-box;margin:0;
     border:1.5px solid currentColor;border-radius:3px;background:linear-gradient(currentColor,currentColor) 45% 0/1px 100% no-repeat,
     linear-gradient(currentColor,currentColor) 0 50%/45% 1px no-repeat}
   .desk-tabs details:first-of-type summary::before{border-radius:50%;background:linear-gradient(currentColor,currentColor) 50% 30%/1px 40% no-repeat,
@@ -764,7 +765,7 @@ html:is([data-bg],[data-bg-tone]) .shell{--desk-row:var(--card)}
   .desk-tabs>a,.desk-tabs summary{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;
     min-width:0;text-align:center;white-space:normal;overflow-wrap:anywhere;color:var(--ink);font-size:11px;line-height:1.2;
     font-weight:600;padding:2px;background:none;border:none}
-  .desk-tabs summary::before,.desk-tabs summary::after{display:none}
+  .desk-tabs summary::before,.desk-tabs details[open]>summary::before,.desk-tabs summary::after{display:none;content:none}
   .desk-tabs summary::-webkit-details-marker{display:none}
   .desk-tabs:not(:has([open]))>a:first-child,.desk-tabs details[open] summary{color:var(--desk-brand,#ff9377)}
   .mobile-icon{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -913,7 +914,7 @@ html:is([data-bg],[data-bg-tone]) .shell{--desk-row:var(--card)}
   border:0;border-radius:10px;cursor:pointer;background:none;color:var(--ink2)}
 .paste-url:hover{color:var(--mark)}
 .sheet .wan-address>summary{gap:8px;padding:0;margin:0;background:none;border:0;font-size:14px;font-weight:500}
-.sheet .wan-address>summary::before,.artwork>summary::before,.pref-disclosure>summary::before{display:none}
+.sheet .wan-address>summary::before,.sheet .wan-address[open]>summary::before,.artwork>summary::before,.artwork:not([data-art])[open]>summary::before,.pref-disclosure>summary::before,.pref-disclosure[open]>summary::before{display:none;content:none}
 .sheet .wan-address>summary::after,.pref-disclosure>summary::after,.opening button::after{
   content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);
   margin-inline: auto 5px;flex:none;align-self:center}
@@ -1129,9 +1130,19 @@ body:has(.sel-mark,.sheet:not([hidden])) #lb-banner.multi-hint{display:none}
 #main-content [data-art=arch]>.feat-card::before{bottom:-34%;height:70%}
 #main-content [data-art=bars]>.feat-card::before{width:6%;height:68%;bottom:-15%;inset-inline-end:10%;font-size:9px}
 #main-content [data-art=wave]>.feat-card::before{bottom:-12%}
-@media (hover:hover) and (pointer:fine){
-  .feat-row li:not(:hover,:focus-within)>a.feat-card::after{content:"↗";position:absolute;inset-inline-end:15px;top:10px;font-size:19px}
-}
+body[data-card-background=hide] #main-content .feat-card{
+  background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh)}
+body[data-card-background=hide] #main-content a.feat-card:hover{
+  background:var(--card-hi);border-color:color-mix(in srgb,var(--accent) 34%,var(--line-s));box-shadow:var(--sh-hi)}
+body[data-card-background=hide] #main-content .feat-card::before,
+body[data-card-background=hide] #main-content .feat-card .card-photo{display:none}
+body[data-card-background=hide] #main-content .feat-card .host{color:var(--ink2)}
+body[data-card-background=hide] #main-content .feat-card .ic-box{background:var(--surface);color:var(--ink)}
+body[data-card-background=hide] #main-content .feat-card :is(b,.host){max-width:100%}
+html[data-bg="1"] body[data-card-background=hide] #main-content .feat-card{
+  background:color-mix(in srgb,var(--card) 86%,transparent)}
+html[data-bg="1"] body[data-card-background=hide] #main-content a.feat-card:hover{
+  background:color-mix(in srgb,var(--card-hi) 92%,transparent)}
 @media (max-width:700px){
   #main-content .feat-row{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px}
   #main-content .feat-card{min-height:112px;grid-template-columns:minmax(0,1fr);padding:12px;gap:2px;align-content:start}

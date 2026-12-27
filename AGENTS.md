@@ -1262,7 +1262,7 @@ Layout 是历史遗留，判据是 `model.ValidGroupLayout` 与 `model.ValidLayo
 能退），与前面那几族不是同一件事。**AI 不走这条**，要机器可读的同一份东西打
 `GET /api/v1/backup` 与 `POST /api/v1/restore`（**台面偏好不在 `bookmarks.json` 里**：
 `batch` 的根级标量只有 `title`/`footer`/`openInNewTab`/`clock`，`data` 给的是书签文档，
-两条都带不了 theme/layout/view/desktopDensity/searchPosition/addrLevel/language ——写过去必 422）。
+两条都带不了 theme/layout/view/desktopDensity/searchPosition/cardBackground/addrLevel/language ——写过去必 422）。
 
 ### 它为什么是页面而不是按钮
 
@@ -1458,7 +1458,7 @@ Layout 是历史遗留，判据是 `model.ValidGroupLayout` 与 `model.ValidLayo
 答法同为 303。实测管理员令牌/档案令牌/令牌+会话/无凭证四种长相全是 303）。
 
 会话指的档案没了 → 303 回选择页；**坏档不挡**（改台面只写 `profile.json` 的
-theme/view/layout/desktopDensity/searchPosition/addrLevel/pageTitle/language，坏档正是最需要改排法的时候）。
+theme/view/layout/desktopDensity/searchPosition/cardBackground/addrLevel/pageTitle/language，坏档正是最需要改排法的时候）。
 
 不进渲染缓存。
 
@@ -1497,6 +1497,7 @@ theme/view/layout/desktopDensity/searchPosition/addrLevel/pageTitle/language，�
 - `layout` ∈ `sidebar`、`topbar` — 分组列表放左边那一列还是顶上一行
 - `view` ∈ `groups`、`wall`、`dense` — 整页怎么排
 - `searchPosition` ∈ `center`、`header` — 桌面搜索栏默认在标题下方居中，也可放在顶栏同行。1100px 及以下始终独占一行。
+- `cardBackground` ∈ `show`、`hide` — 大卡背景默认显示彩色图案或自定义图片，选 `hide` 时隐藏背景并按主题卡片样式显示。
 - `desktopDensity` ∈ `compact`、`comfortable` — 分组视图的间距，沿用旧字段名。手机与桌面共用此偏好，手机窄屏的磁贴紧凑时双列、舒展时单列。默认紧凑，独立于主题配色，随档案备份恢复。紧凑间距下只显示首个真实标签，搜索时仍展示完整标签与别名。
 - `addrLevel` ∈ `host`、`full`、`none` — 卡片第二行印什么（2026-10-19 加）
 - `title` — 最多 60 个字，**空串 = 清除**：这一页叫什么（没有枚举，只有上限）

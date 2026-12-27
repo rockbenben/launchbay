@@ -1396,7 +1396,7 @@
         //
         // 所以：**主题、间距和搜索栏位置就地更新，其余重载**。重载后回到当前 URL（档案页或 /prefs），
         // 落在**新**的那一档视图上，这正是"按一下就生效"。
-        if (btn && ['desktopDensity', 'searchPosition'].includes(btn.name) && payload[btn.name]) {
+        if (btn && ['desktopDensity', 'searchPosition', 'cardBackground'].includes(btn.name) && payload[btn.name]) {
           document.body.dataset[btn.name] = payload[btn.name];
           markPressed(form, payload[btn.name]);
           return;
@@ -4459,7 +4459,8 @@
     }
 
     const artwork = iconDisclosure(editPreview, siteIcon);
-    const background = li?.closest('.feat-row') ? cardBackgroundEditor(li, artwork, save) : null;
+    const background = li?.closest('.feat-row') && body.dataset.cardBackground !== 'hide'
+      ? cardBackgroundEditor(li, artwork, save) : null;
 
     const undo = el('p', { class: 'edit-undo', role: 'status', text: T('app.delete.undoHint') });
     // 删除是**两步**，两步都在这一格里走完：第一下把那颗键换成"确定删掉？"并露出
