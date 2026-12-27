@@ -228,7 +228,28 @@ try {
     await pressEscape();
     assert.equal(await run(`!document.querySelector('.inline-edit')`), true);
   }
-  console.log('PASS all D2 layouts retain shortcuts, group tools and source icon editing');
+  await ev(`document.querySelector('.feat-row .pencil').click();
+    const style = document.querySelector('#lb-card-style');
+    style.value = 'dots';
+    style.dispatchEvent(new Event('change'));
+    const color = document.querySelector('#lb-card-color');
+    color.value = '#163c52';
+    color.dispatchEvent(new Event('input'));`);
+  assert.equal(await run(`document.querySelector('#lb-card-style').options.length === 13 &&
+    document.querySelector('.inline-edit .artwork').dataset.cardTone === 'dark'`), true);
+  await ev(`document.querySelector('.inline-edit button[type=submit]').click()`);
+  await waitFor(c, `!!document.querySelector('.feat-row [data-card-style="dots#163c52"]')`);
+  await home();
+  assert.equal(await run(`getComputedStyle(document.querySelector('.feat-row [data-art=dots] .feat-card')).backgroundColor`), 'rgb(22, 60, 82)');
+  for (const layout of ['list', 'feature']) {
+    const result = await fetch(srv + '/api/v1/batch', { method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profile: 'dad', by: 'web', ops: [{ op: 'set', path: 'groups/feat-1/layout', value: layout }] }) });
+    assert.equal(result.status, 200, await result.text());
+    await home();
+    assert.equal(await run(`document.querySelectorAll('.desk-poster,.feat-card').length`), layout === 'list' ? 0 : 4);
+  }
+  console.log('PASS D2 cards only in featured groups, custom artwork and color survive reload');
   // Both settings surfaces share a pane: spacing must separate the actual forms,
   // not just the outer container that holds the hidden panes.
   const checkSettingsSpacing = async () => {

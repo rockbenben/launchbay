@@ -231,10 +231,17 @@ func ValidAddrLevel(s string) bool { return allowedAddr[s] }
 // 是因为这两个"layout"改的是不同层的东西，而把它们合并成一个谓词的那一天，
 // 422 的拒绝语就会开始报出一句与调用方无关的枚举。
 // CardStyles are the named backgrounds available for a featured bookmark.
-var CardStyles = []string{"sun", "flower", "arch", "bars", "wave"}
+var AutoCardStyles = []string{"sun", "flower", "arch", "bars", "wave"}
+var CardStyles = append(AutoCardStyles, "dots", "stripes", "grid", "rings", "petals", "tiles", "solid")
 var allowedCardStyle = valueSet(CardStyles)
 
-func ValidCardStyle(s string) bool { return s == "" || allowedCardStyle[s] }
+func ValidCardStyle(s string) bool {
+	if s == "" {
+		return true
+	}
+	pattern, color, custom := strings.Cut(s, "#")
+	return allowedCardStyle[pattern] && (!custom || len(color) == 6 && ValidAccent("#"+color))
+}
 
 func ValidGroupLayout(s string) bool { return allowedGroupLayout[s] }
 

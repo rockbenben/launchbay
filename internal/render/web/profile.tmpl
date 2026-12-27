@@ -186,7 +186,7 @@
   <h2 class="feat-g" id="f-{{.ID}}" tabindex="-1" data-group="{{.ID}}" title="{{.Title}}"{{if .AccentCSS}} style="--sec-accent:{{.AccentCSS}}"{{end}}>{{with .Parents}}<span class="sec-path">{{.}} /</span>{{end}}<span class="sec-leaf">{{.Leaf}}</span></h2>
   <ul class="feat-row" data-gid="{{.ID}}">
   {{range .Items}}
-    <li data-item="{{.ID}}" data-art="{{if .CardStyle}}{{.CardStyle}}{{else}}{{.Artwork}}{{end}}" data-auto-art="{{.Artwork}}"{{with .CardStyle}} data-card-style="{{.}}"{{end}}{{if .URLWan}} data-addr-lan="{{.URLLan}}" data-addr-wan="{{.URLWan}}"{{end}}{{if .Desc}} data-desc="{{.Desc}}"{{end}}{{if .Alias}} data-alias="{{range .Alias}}{{.}}&#10;{{end}}"{{end}}{{if .Tags}} data-tags="{{range .Tags}}{{.}}&#10;{{end}}"{{end}} data-icon-name="{{.Icon}}">
+    <li data-item="{{.ID}}" data-art="{{.Artwork}}" data-auto-art="{{.AutoArt}}"{{if .CardColor}} style="--art-bg:{{.CardColor}}" data-card-tone="{{.CardTone}}"{{end}}{{with .CardStyle}} data-card-style="{{.}}"{{end}}{{if .URLWan}} data-addr-lan="{{.URLLan}}" data-addr-wan="{{.URLWan}}"{{end}}{{if .Desc}} data-desc="{{.Desc}}"{{end}}{{if .Alias}} data-alias="{{range .Alias}}{{.}}&#10;{{end}}"{{end}}{{if .Tags}} data-tags="{{range .Tags}}{{.}}&#10;{{end}}"{{end}} data-icon-name="{{.Icon}}">
       {{if .External}}
         {{/* **地址既不在 `href` 上、也不在 `<code>` 里**（2026-10-19 改判）：可点的那支
              在 href 上、正文里点不动的外部地址在 <code> 里，唯独大卡带里点不动的

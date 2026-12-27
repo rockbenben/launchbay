@@ -138,15 +138,16 @@ type itemView struct {
 	// Icon 是盘上那串图标名（tabler:box / simple-icons:x / auto / 空）。屏上它只是
 	// 一个小图形，DOM 里没有一处写着这串字——编辑那一格要说"现在用的是哪一个"，
 	// 只能由模板把它带到 li[data-icon] 上（batch9 U7）。
-	Icon               string
-	CardStyle, Artwork string
-	Letter             string
-	Alias, Tags        []string
-	External           bool // 非 http/https：浏览器不让从网页跳过去
-	SVG                template.HTML
-	Img                template.URL
-	Missing            bool
-	ChipHue            int
+	Icon                                  string
+	CardStyle, Artwork, AutoArt, CardTone string
+	CardColor                             template.CSS
+	Letter                                string
+	Alias, Tags                           []string
+	External                              bool // 非 http/https：浏览器不让从网页跳过去
+	SVG                                   template.HTML
+	Img                                   template.URL
+	Missing                               bool
+	ChipHue                               int
 }
 
 type groupView struct {
@@ -1076,7 +1077,7 @@ func (e *executor) profile(p *model.Profile, b *model.Bookmarks, query, add, add
 		}
 		sort.Strings(ids)
 		for i, id := range ids {
-			artwork[id] = model.CardStyles[i%len(model.CardStyles)]
+			artwork[id] = model.AutoCardStyles[i%len(model.AutoCardStyles)]
 		}
 	}
 	for _, g := range fb.Groups {
@@ -1094,9 +1095,17 @@ func (e *executor) profile(p *model.Profile, b *model.Bookmarks, query, add, add
 			if it.URLs != nil {
 				wan = it.URLs.WAN
 			}
+			pattern, color, custom := strings.Cut(it.CardStyle, "#")
+			if pattern == "" {
+				pattern = artwork[it.ID]
+			}
+			if custom {
+				color = "#" + color
+			}
 			gv.Items = append(gv.Items, itemView{
 				ID: it.ID, Name: it.Name, URL: effective, URLLan: it.URL, URLWan: wan, Desc: it.Desc, Icon: it.Icon,
-				CardStyle: it.CardStyle, Artwork: artwork[it.ID],
+				CardStyle: it.CardStyle, Artwork: pattern, AutoArt: artwork[it.ID],
+				CardColor: CSSAccent(color), CardTone: backgroundTone(color),
 				Alias: it.Alias, Tags: it.Tags,
 				// 协议判据只有一个来源：model.ExternalScheme。字符串前缀
 				// 各写一份，校验与渲染就会在某天分家。

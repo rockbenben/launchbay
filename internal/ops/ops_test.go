@@ -9,8 +9,13 @@ import (
 )
 
 func TestBookmarkCardStyle(t *testing.T) {
+	for _, bad := range []string{"#112233", "solid#", "dots#abc", "sun#xyz123", "flower#123456;", "unknown#123456"} {
+		if model.ValidCardStyle(bad) {
+			t.Fatalf("accepted invalid background %q", bad)
+		}
+	}
 	b := seed()
-	for _, style := range []string{"unknown", "flower", ""} {
+	for _, style := range []string{"unknown", "flower", "dots#163c52", "solid#FFEEDD", ""} {
 		next, errs, _ := Run(b, []Op{{Op: "set", Path: "groups/nas/items/dsm/cardStyle", Value: mustValue(t, style)}}, nil)
 		if style == "unknown" {
 			if len(errs) == 0 {

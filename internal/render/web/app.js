@@ -3338,61 +3338,6 @@
     return eligible.slice(0, limit).map(({ row }) => row);
   }
 
-  // Shortcuts point back to ordinary rows. Featured groups already have large cards.
-  const posters = el('div', { class: 'desk-posters' });
-  function renderPosters() {
-    const main = $('#main-content');
-    const rows = [...main.querySelectorAll('section[data-gid] li[data-item]')].filter(row => row.querySelector('a.card[href]'));
-    if (!rows.length) {
-      posters.remove();
-      return;
-    }
-    const picked = new Set(frequentBookmarkRows(rows, 4));
-    const groups = new Set([...picked].map(row => row.closest('[data-gid]')));
-    for (const row of rows) {
-      if (picked.size === 4) break;
-      const group = row.closest('[data-gid]');
-      if (groups.has(group)) continue;
-      groups.add(group);
-      picked.add(row);
-    }
-    for (const row of rows) {
-      if (picked.size === 4) break;
-      picked.add(row);
-    }
-    posters.replaceChildren(...[...picked].map(row => {
-      const source = row.querySelector('a.card');
-      const link = source.cloneNode(false);
-      link.className = 'desk-poster';
-      const name = source.querySelector('b').textContent;
-      link.title = name;
-      link.append(source.querySelector('.ic-box').cloneNode(true), el('b', { text: name }));
-      if (body.dataset.addrLevel !== 'none') {
-        link.append(el('small', { text: body.dataset.addrLevel === 'full' ? source.href : source.hostname || source.protocol }));
-      }
-      link.addEventListener('click', e => { if (e.button === 0) recordBookmarkOpen(row); });
-      link.addEventListener('auxclick', e => { if (e.button === 1) recordBookmarkOpen(row); });
-      const label = T('app.icon.change') + ' · ' + name;
-      const edit = el('button', { type: 'button', class: 'poster-edit', text: '✎', title: label, 'aria-label': label,
-        on: { click: () => {
-          editItem({ item: bookmarkFromCard(row), gid: groupOf(row).dataset.gid, li: row }, edit);
-          const artwork = openEdit.form.querySelector('.artwork');
-          artwork.open = true;
-          artwork.querySelector('summary').focus();
-        } },
-      });
-      return el('div', { class: 'desk-slot' }, [link, edit]);
-    }));
-    if (!posters.isConnected) main.prepend(posters);
-  }
-  if (!$('.hits') && !$('main .feat')) {
-    const observer = new MutationObserver(renderPosters);
-    for (const section of document.querySelectorAll('main section[data-gid]')) {
-      observer.observe(section, { childList: true, subtree: true, attributeFilter: ['href', 'target', 'rel'] });
-    }
-    renderPosters();
-  }
-
   // Both widths share the same links, menus and event handlers.
   function bookmarkNavigation() {
     const header = $('.bookmark-header');
@@ -4392,18 +4337,44 @@
 
     const artwork = iconDisclosure(editPreview, siteIcon);
     const cardStyle = el('select', { class: 'fld', id: 'lb-card-style' });
+    const color = el('input', { type: 'color', id: 'lb-card-color', 'aria-label': T('app.cardStyle.color') });
+    const custom = el('input', { type: 'checkbox', id: 'lb-card-custom' });
+    const selectedStyle = () => custom.checked
+      ? (cardStyle.value || li.dataset.autoArt) + color.value : cardStyle.value;
     if (li?.closest('.feat-row')) {
       const styles = {
         '': T('app.cardStyle.auto'), sun: T('app.cardStyle.sun'), flower: T('app.cardStyle.flower'),
         arch: T('app.cardStyle.arch'), bars: T('app.cardStyle.bars'), wave: T('app.cardStyle.wave'),
+        dots: T('app.cardStyle.dots'),
+        stripes: T('app.cardStyle.stripes'),
+        grid: T('app.cardStyle.grid'),
+        rings: T('app.cardStyle.rings'),
+        petals: T('app.cardStyle.petals'),
+        tiles: T('app.cardStyle.tiles'),
+        solid: T('app.cardStyle.solid'),
       };
       for (const [key, label] of Object.entries(styles)) {
         cardStyle.append(new Option(label, key));
       }
-      cardStyle.value = li.dataset.cardStyle || '';
+      const [pattern, hex] = (li.dataset.cardStyle || '').split('#');
+      cardStyle.value = pattern;
+      color.value = hex ? '#' + hex : '#315475';
+      custom.checked = !!hex;
       const previewStyle = () => {
         artwork.dataset.art = cardStyle.value || li.dataset.autoArt;
+        artwork.style.removeProperty('--art-bg');
+        delete artwork.dataset.cardTone;
+        if (!custom.checked) return;
+        artwork.style.setProperty('--art-bg', color.value);
+        // Match backgroundTone in exec.go so the preview uses the saved text contrast.
+        const [r, g, b] = color.value.slice(1).match(/../g).map(pair => {
+          const v = parseInt(pair, 16) / 255;
+          return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+        });
+        artwork.dataset.cardTone = .2126*r + .7152*g + .0722*b < .17913 ? 'dark' : 'light';
       };
+      custom.addEventListener('change', previewStyle);
+      color.addEventListener('input', () => { custom.checked = true; previewStyle(); });
       cardStyle.addEventListener('change', previewStyle);
       previewStyle();
     }
@@ -4485,8 +4456,8 @@
           if (nextURL !== url) fields.url = nextURL;
           if (nextWAN !== wan) fields['urls/wan'] = nextWAN;
           if (ic.value !== curIcon) fields.icon = ic.value;
-          if (cardStyle.isConnected && cardStyle.value !== (li.dataset.cardStyle || '')) {
-            fields.cardStyle = cardStyle.value;
+          if (cardStyle.isConnected && selectedStyle() !== (li.dataset.cardStyle || '')) {
+            fields.cardStyle = selectedStyle();
           }
           const ops = Object.entries(fields).map(([k, value]) => ({ op: 'set', path: `${itemPath}/${k}`, value }));
           // 挪组排在改字段**之后**：那些 set 走的是现在这一组的路径，先挪就把
@@ -4517,7 +4488,12 @@
       ]),
       el('div', { class: 'editor-content' }, [
         artwork,
-        ...(cardStyle.options.length ? [el('label', { text: T('app.cardStyle.title') }, [cardStyle])] : []),
+        ...(cardStyle.options.length ? [
+          el('label', { text: T('app.cardStyle.title') }, [cardStyle]),
+          el('div', { class: 'card-colors' }, [
+            el('label', {}, [custom, T('app.cardStyle.color')]), color,
+          ]),
+        ] : []),
         editorFields(n, gs),
         addressField(u, addressError),
         el('label', { text: T('app.field.desc') }, [d]),
@@ -4661,7 +4637,6 @@
     const n = multi.picked.size;
     multiBtn.setAttribute('aria-pressed', String(multi.on));
     bar.hidden = !multi.on;
-    posters.inert = multi.on;
     if (!multi.on) return;
     bar.replaceChildren();
     const mk = (label, fn, cls) => bar.append(el('button', { type: 'button', class: cls ? 'fld ' + cls : 'fld', text: label, on: { click: fn } }));
