@@ -62,10 +62,11 @@ func TestProfileStructureAndNoJS(t *testing.T) {
 // (?s) 不是可省的：本仓库的 CSS 注释都是跨行的，`.` 默认不吃换行，少了这个 flag 就等于没剥。
 var cssCommentRE = regexp.MustCompile(`(?s)/\*.*?\*/`)
 
-// declRule 是"某个属性在一条规则里的落点"：那条规则的选择器名单，与归一后的值。
+// declRule 是"某个属性在一条规则里的落点"：那条规则的选择器名单、所在规则块位置，与归一后的值。
 type declRule struct {
 	sels []string
 	val  string
+	open int
 }
 
 // normVal 把声明值里的一切空白压掉：`min-height: 44px`、跨行续写的 `min-height:\n44px`
@@ -118,7 +119,7 @@ func rulesWithDeclaration(css, prop string) []declRule {
 				sels = append(sels, s)
 			}
 		}
-		out = append(out, declRule{sels: sels, val: normVal(css[vs:ve])})
+		out = append(out, declRule{sels: sels, val: normVal(css[vs:ve]), open: open})
 	}
 	return out
 }
@@ -133,8 +134,10 @@ func selectorsWithDeclaration(css, decl string) []string {
 	}
 	want := normVal(value)
 	var out []string
+	seenRule := make(map[int]bool)
 	for _, r := range rulesWithDeclaration(css, name) {
-		if strings.HasPrefix(r.val, want) {
+		if strings.HasPrefix(r.val, want) && !seenRule[r.open] {
+			seenRule[r.open] = true
 			out = append(out, r.sels...)
 		}
 	}

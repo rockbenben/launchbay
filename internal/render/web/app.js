@@ -539,6 +539,8 @@
   function setPageTheme(theme) {
     if (theme === 'auto') delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = theme;
+    const scheme = $('meta[name="color-scheme"]');
+    if (scheme) scheme.content = theme === 'auto' ? 'dark light' : theme;
     paintThemeBtn();
     const form = $('#lb-prefs button[name=theme]')?.form;
     if (form) markPressed(form, theme);

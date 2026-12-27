@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="{{if .Theme}}{{.Theme}}{{else}}dark light{{end}}">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Launchbay">
@@ -1126,6 +1127,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="{{if .Theme}}{{.Theme}}{{else}}dark light{{end}}">
 <title>{{.T "prefs.pageTitle"}} · {{.Profile.Title}}</title>
 <style>{{.CSS}}</style>
 {{/* app.css 只为那一格输入框与按钮族而引：面板的骨架（行、标签、键组）在

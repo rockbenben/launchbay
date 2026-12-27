@@ -238,6 +238,82 @@ func TestHeroCardBackgroundAndCleanControls(t *testing.T) {
 	}
 }
 
+func TestModernWebGuidanceEnhancements(t *testing.T) {
+	baseCSS := stripCSSComments(readWeb(t, "web/base.css"))
+	for _, want := range []string{
+		`summary::before{content:"▸";content:"▸"/""`,
+		`details[open]>summary::before{content:"▾";content:"▾"/""}`,
+		`#prefs-pane-out .prefs-keys a.badge::after{content:"→";content:"→"/""`,
+	} {
+		if !strings.Contains(baseCSS, want) {
+			t.Errorf("base.css 缺少装饰性伪元素空替代文本 %q", want)
+		}
+	}
+
+	appCSS := stripCSSComments(readWeb(t, "web/app.css"))
+	for _, want := range []string{
+		`.desk-tools button[aria-expanded]::after{content:" ▸";content:" ▸"/""`,
+		`.desk-tools button[aria-expanded=true]::after{content:" ▾";content:" ▾"/""}`,
+		`.desk-tools button[aria-expanded=false]::after{content:" ▾";content:" ▾"/""`,
+		`.desk-tools button[aria-expanded=true]::after{content:" ▴";content:" ▴"/""}`,
+		`.tag-editor .tag-choices button[aria-pressed=true]::after{content:" ×";content:" ×"/""`,
+		`.art-choice[aria-pressed=true]::after{content:"✓";content:"✓"/""`,
+		`[data-art=wave]{--art-bg:#214e46;--art-ink:#e8fff7}`,
+		`[data-art=dots]{--art-bg:#193f65;--dot-art:#79cfff}`,
+		`:where([data-theme=light]) [data-art=wave]{--art-bg:#bce9dd;--art-ink:#153b32}`,
+		`[data-art=dots]{--art-bg:light-dark(#c7e7ff,#193f65);--dot-art:light-dark(#216cc5,#79cfff)}`,
+	} {
+		if !strings.Contains(appCSS, want) {
+			t.Errorf("app.css 缺少规则 %q", want)
+		}
+	}
+	artLightDarkIdx := strings.Index(appCSS, `[data-art=solid]{--art-bg:light-dark(#dde4ec,#304057)}`)
+	cardToneIdx := strings.Index(appCSS, `[data-art][data-card-tone=dark]{--art-ink:#fff}`)
+	if artLightDarkIdx < 0 || cardToneIdx < 0 || cardToneIdx < artLightDarkIdx {
+		t.Error("[data-art][data-card-tone=dark|light] 必须位于大卡 --art-ink 规则之后以保留自定义色覆盖")
+	}
+
+	entries, err := webFS.ReadDir("web")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if !strings.HasSuffix(e.Name(), ".tmpl") {
+			continue
+		}
+		src := readWeb(t, "web/"+e.Name())
+		if got, heads := strings.Count(src, `<meta name="color-scheme"`), strings.Count(src, `<head>`); got != heads {
+			t.Errorf("模板 %s 的 <meta name=\"color-scheme\"> 数量(%d)与 <head> 数量(%d)不一致", e.Name(), got, heads)
+		}
+	}
+
+	for _, tc := range []struct {
+		theme string
+		want  string
+	}{
+		{theme: "auto", want: `<meta name="color-scheme" content="dark light">`},
+		{theme: "light", want: `<meta name="color-scheme" content="light">`},
+		{theme: "dark", want: `<meta name="color-scheme" content="dark">`},
+	} {
+		s := seeded(t)
+		p, err := s.LoadProfile("dad")
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.Theme = tc.theme
+		if err := s.SaveProfile(p); err != nil {
+			t.Fatal(err)
+		}
+		page, err := renderer(t, s).ProfilePage(PageRequest{ID: "dad"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(page.Body), tc.want) {
+			t.Errorf("theme=%q 时档案页缺少 %q", tc.theme, tc.want)
+		}
+	}
+}
+
 // stripStyle 摘掉内联的 `<style>…</style>`，只留标记。
 //
 // **为什么这一族的几条判据需要它**：整页正文里含 base.css，而样式里**提到**
