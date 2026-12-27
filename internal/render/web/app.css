@@ -109,6 +109,9 @@ body:not([data-profile-view=dense]) .tiles .plain>.tags-row{grid-column:2;grid-r
     linear-gradient(currentColor 0 0) center 9.5px/22px 1.5px no-repeat,
     linear-gradient(currentColor 0 0) center 15px/22px 1.5px no-repeat}
 
+html[data-bg="1"]{
+  --scrim:color-mix(in srgb,var(--bg) 58%,transparent);
+  background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:fixed}
 html[data-bg="1"] .card,html[data-bg="1"] .plain,html[data-bg="1"] .feat-card,
 html[data-bg="1"] .side,html[data-bg="1"] .bookmark-state{
   background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
@@ -596,7 +599,21 @@ body:not([data-profile-view=dense],[data-profile-view=wall]) #main-content>secti
   .bookmark-header::after{position:static;grid-area:1/1/2/-1;align-self:end;border-color:var(--desk-border)}
   .bookmark-header .link-mode{grid-area:1/2}
   .desk-tabs{grid-area:1/3;display:flex;align-items:center;justify-content:center;gap:0 clamp(12px,2vw,34px);flex-wrap:wrap;font-size:14px;font-weight:600}
-  .desk-tabs a{color:var(--bg-ink,var(--desk-brand,#ff9377))}
+  .desk-more{position:relative}
+  .desk-more>summary{width:44px;height:44px;justify-content:center;letter-spacing:2px;
+    color:var(--desk-text);border-radius:50%;list-style:none}
+  .desk-more>summary::before,.desk-more>summary::-webkit-details-marker{display:none}
+  .desk-more[open]>summary,.desk-more>summary:hover{background:var(--surface);color:var(--ink)}
+  .desk-more .desk-menu{inset-inline:auto 0;width:max-content;max-width:300px;padding:6px}
+  .bookmark-header .desk-more button:is(.theme-quick,.multi-toggle){
+    display:grid;grid-template-columns:20px 1fr;justify-items:start;align-items:center;gap:10px;
+    inline-size:100%;height:auto;min-height:44px;padding:10px;color:var(--ink);white-space:normal;line-height:1.4}
+  .desk-more .multi-toggle::before,.desk-more .multi-toggle::after{justify-self:center}
+  .desk-more .multi-toggle::after{content:attr(aria-label);grid-area:1/2;justify-self:start;
+    border:0;transform:none;width:auto;height:auto}
+  .desk-more .theme-quick::after{content:attr(aria-label)}
+  .desk-more .multi-toggle[aria-pressed=true]::before{background:var(--accent)}
+  .desk-more .desk-menu button:hover{background:var(--surface)}
   .desk-tabs summary{font-size:inherit;gap:6px}
   .desk-tabs a,.desk-tabs summary{display:flex;align-items:center;gap:7px}
   .desk-tabs a::before,.desk-tabs summary::before{content:"";width:15px;height:15px;box-sizing:border-box;margin:0;
@@ -616,7 +633,6 @@ body:not([data-profile-view=dense],[data-profile-view=wall]) #main-content>secti
   @media (max-width:1280px){
     .desk-brand{font-size:21px}
     .desk-tabs{column-gap:14px}
-    .desk-tabs>a{font-size:0;gap:0;padding:12px 5px}
     .bookmark-header .add{padding-inline:12px}
   }
   body[data-default-title] .bookmark-header .search{margin-top:var(--search-gap,24px)}
@@ -1014,6 +1030,7 @@ body:has(.sel-mark,.sheet:not([hidden])) #lb-banner.multi-hint{display:none}
 #lb-prefs .prefs-sec.opening button,.pref-disclosure>summary{background:none;padding:0;border:0;color:var(--ink);font:inherit;
   font-size:15px;font-weight:500;text-align:start;display:flex;align-items:center;gap:10px;width:100%;cursor:pointer;min-block-size:44px}
 .pref-disclosure{width:100%;min-width:0}
+.pref-disclosure[open]:has(.prefs-bg)>summary span{display:none}
 .pref-disclosure>summary span{margin-inline-start:auto;color:var(--ink2);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}
 .pref-disclosure>summary:has(span)::after{margin-inline-start:0}
 .pref-disclosure:not([open])>summary::after,.opening button[aria-expanded=false]::after{transform:rotate(-45deg)}

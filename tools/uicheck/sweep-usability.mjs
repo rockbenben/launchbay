@@ -187,6 +187,8 @@ try {
   await waitFor(c, `document.querySelector('.gnav a[href="#f-feat-1"]').getAttribute('aria-current') === 'location'`, 8000);
   assert.equal(await run(`document.activeElement.id`), 'f-feat-1');
   await home();
+  await ev(`document.querySelector('.desk-more summary').click()`);
+  assert.equal(await run(`document.getElementById('lb-theme-quick').offsetHeight >= 44 && !document.querySelector('.desk-tabs > a')`), true);
   await ev(`document.getElementById('lb-theme-quick').click()`);
   await waitFor(c, `!!document.documentElement.dataset.theme`, 8000);
   const quickTheme = await run(`document.documentElement.dataset.theme`);
@@ -196,6 +198,7 @@ try {
     getComputedStyle(document.documentElement).backgroundColor`), true);
   await ev(`
     const fetchOriginal = window.fetch;
+    document.querySelector('.desk-more summary').click();
     const button = document.getElementById('lb-theme-quick');
     window.fetch = () => Promise.resolve(new Response(null, { status: 503 }));
     button.focus();
@@ -249,6 +252,8 @@ try {
   assert.equal(await waitFor(c, `${selectTabs(currentTabs)}.getAttribute('aria-pressed') === 'true'`), true);
   console.log('PASS bookmark tab settings update links only after saving');
 
+  await ev(`document.querySelector('.prefs-row > details:has(.prefs-bg) > summary').click()`);
+  assert.equal(await run(`document.querySelector('.prefs-bg input[type=file]').getBoundingClientRect().width > 0`), true);
   await ev(`document.querySelector('form[action="/prefs/background"] button[type=submit]').click()`);
   assert.equal(await waitFor(c, "document.querySelector('#lb-prefs .notice')?.textContent.includes('4 MB')"), true);
 
@@ -284,6 +289,12 @@ try {
   `);
   assert.equal(await waitFor(c, `document.documentElement.dataset.bg === '1'
     && document.getElementById('lb-prefs')?.hidden === false`, 8000), true);
+  assert.equal(await waitFor(c, `(() => {
+    const root = getComputedStyle(document.documentElement);
+    const preview = document.querySelector('.prefs-bg-preview');
+    return root.backgroundSize.startsWith('cover') && root.backgroundRepeat.startsWith('no-repeat')
+      && preview && root.backgroundImage.includes(preview.src);
+  })()`), true);
   console.log('PASS background upload updates the page and reopens settings');
   await screenshot('settings-desktop');
   const languages = await run(`Array.from(document.querySelector('#lb-prefs-language').options, o => o.value).filter(Boolean)`);
@@ -371,7 +382,7 @@ try {
   })()`);
   await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...card });
   assert.equal(await run(checkboxVisible), false);
-  await ev(`document.getElementById('lb-multi').click()`);
+  await ev(`document.querySelector('.desk-more summary').click(); document.getElementById('lb-multi').click()`);
   assert.equal(await run(`document.body.dataset.multi === 'on' && !document.querySelector('.multibar').hidden
     && document.getElementById('lb-multi').getAttribute('aria-pressed') === 'true'`), true);
   assert.equal(await run(checkboxVisible), true);
@@ -403,7 +414,7 @@ try {
   await pressEscape();
   assert.equal(await run(`!document.body.dataset.multi && !document.getElementById('lb-banner')
     && document.getElementById('lb-multi').getAttribute('aria-pressed') === 'false'
-    && document.activeElement === document.getElementById('lb-multi')`), true);
+    && document.activeElement === document.querySelector('.desk-more summary') && !document.querySelector('.desk-more').open`), true);
   assert.equal(await run(checkboxVisible), false);
   console.log('PASS multi-select hides inactive checkboxes, restores focus after dialogs and clears its hint on exit');
 

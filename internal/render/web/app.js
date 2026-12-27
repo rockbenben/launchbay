@@ -1065,7 +1065,16 @@
       details.append(field);
     }
     const more = el('details', { class: 'pref-disclosure' }, [el('summary', { text: T('app.prefs.appearance') })]);
-    const advanced = look.querySelectorAll(':scope > .prefs-row:has([name=addrLevel],[name=layout],.prefs-bg)');
+    const background = look.querySelector('.prefs-bg');
+    if (background) {
+      const field = background.closest('.prefs-field');
+      const state = background.querySelector('.hint').textContent;
+      const summary = el('summary', { text: field.querySelector('.prefs-label').textContent }, [el('span', { text: state })]);
+      const details = el('details', { class: 'pref-disclosure' }, [summary]);
+      field.before(details);
+      details.append(field);
+    }
+    const advanced = look.querySelectorAll(':scope > .prefs-row:has([name=addrLevel],[name=layout])');
     if (advanced.length) {
       advanced[0].before(more);
       more.append(...advanced);
@@ -3388,6 +3397,23 @@
     const prefs = $('#lb-prefs-open');
     const side = sideNav?.closest('.side');
     const home = tabs.firstElementChild;
+    const multiAction = $('#lb-multi');
+    const actions = el('div', { class: 'desk-menu' });
+    const moreLabel = T('app.desk.more');
+    const trigger = el('summary', { text: '•••', title: moreLabel, 'aria-label': moreLabel });
+    const more = el('details', { class: 'desk-more', name: 'desk-tabs' }, [trigger, actions]);
+    const closeMore = () => {
+      if (!more.open) return;
+      more.open = false;
+      trigger.focus();
+    };
+    more.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      closeMore();
+    });
+    multiAction.addEventListener('click', closeMore);
+
     const close = () => {
       for (const menu of tabs.querySelectorAll('details[open]')) menu.open = false;
     };
@@ -3431,7 +3457,10 @@
         } } }));
       }
     });
-    const dismiss = e => { if (!tabs.contains(e.target) || !e.target.closest('details')) close(); };
+    const dismiss = e => {
+      if (!more.contains(e.target)) more.open = false;
+      if (!tabs.contains(e.target) || !e.target.closest('details')) close();
+    };
     tabs.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
@@ -3470,14 +3499,19 @@
     const sync = () => {
       close();
       if (desktop.matches) {
-        home.textContent = T('app.desk.home');
+        home.remove();
+        actions.append(multiAction, themeBtn);
         openBtn.textContent = '＋ ' + T('app.sheetTitle');
         openBtn.removeAttribute('aria-label');
         header.querySelector('nav').before(openBtn);
         settingsIcon.remove();
-        $('#lb-theme-quick').before(prefs);
+        header.querySelector('nav').append(prefs, more);
         if (side && tools.isConnected) main.before(side);
       } else {
+        more.open = false;
+        more.remove();
+        header.querySelector('nav').append(multiAction, themeBtn);
+        tabs.prepend(home);
         home.replaceChildren(icon('M5 4q0-1 1-1h12q1 0 1 1v17l-7-5-7 5Z'), T('app.nav.bookmarks'));
         openBtn.setAttribute('aria-label', T('app.sheetTitle'));
         openBtn.replaceChildren(icon('M5 12h14M12 5v14'));
@@ -4622,7 +4656,7 @@
   }
   function exitMulti() {
     const focus = document.activeElement;
-    if (bar.contains(focus) || multi.hint?.contains(focus) || focus?.classList.contains('pick-chk')) multiBtn.focus();
+    if (bar.contains(focus) || multi.hint?.contains(focus) || focus?.classList.contains('pick-chk')) (multiBtn.closest('.desk-more')?.querySelector('summary') || multiBtn).focus();
     multi.hint?.remove();
     multi.hint = null;
     multi.on = false;

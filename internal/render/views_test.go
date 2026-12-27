@@ -209,12 +209,20 @@ func TestCSS_搜索控件的44px由哪条规则保证(t *testing.T) {
 	// （app.css 的 `header .add`），族数与外观两边都对。
 	// 多一条就是有人**又**开了一族（或把一族拆成两条）——上面那圈逐条断言对这种改法全绿，
 	// 只有数条规则抓得住。
-	if len(joint) != 7 {
-		t.Errorf("含 min-height:44px 的规则有 %d 条，要七族各 1 条（输入/按钮/导航/交互输入面/面板结果行/顶栏添加按钮/书签卡片）", len(joint))
+	if len(joint) != 8 {
+		t.Errorf("含 min-height:44px 的规则有 %d 条，要八族各 1 条（输入/按钮/导航/交互输入面/面板结果行/顶栏添加按钮/书签卡片/更多菜单）", len(joint))
 	}
 	var sels []string
+	var moreActions bool
 	for _, r := range joint {
 		sels = append(sels, r.sels...)
+		// 简易解析器会拆开 :is 内的逗号，比较时还原整条选择器。
+		if strings.Join(r.sels, ",") == ".bookmark-header .desk-more button:is(.theme-quick,.multi-toggle)" {
+			moreActions = true
+		}
+	}
+	if !moreActions {
+		t.Error("更多菜单的主题和多选按钮必须至少高 44px")
 	}
 	// 名单按**今天真的存在的控件**列：`.banner button` / `.switch button` 随代管态
 	// 一起删了（2026-10-10），换成导入/确认页那一族 `.act button` 与输入族的
