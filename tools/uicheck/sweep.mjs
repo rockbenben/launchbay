@@ -421,6 +421,13 @@ await step('排序 → 跨组拖到组标题（队尾）', () => dragInternal(`$
     return p.length ? p : [];
   } });
 
+// Move the newly rendered featured card back to the ordinary list, and
+// exercise external-address markup which must regain its copy control.
+await step('排序 → 大卡跨组返回单列组', () => dragInternal(`${nthIn('feat-1', 2)} .feat-card`, 'h2[data-group="list-1"]', 'head'), { wait: 2000, inPlace: true,
+  outcome: (inv, d, res, before) => crossMoved(before, d, 'feat-1', 'list-1', idsOf(before, 'list-1').length) });
+await step('排序 → 大卡外部地址移入普通组', () => dragInternal('[data-gid="feat-1"] li[data-item="it-feat-1-ext"] .feat-card', 'h2[data-group="empty-1"]', 'head'), { wait: 2000, inPlace: true,
+  outcome: (inv, d, res, before) => crossMoved(before, d, 'feat-1', 'empty-1', idsOf(before, 'empty-1').length) });
+
 // 19-21) 多选
 const longPress = (gid, id) => ev(`const li=document.querySelector(${JSON.stringify(`[data-gid="${gid}"] li[data-item="${id}"]`)});
   if(!li) return 'NO-LI'; li.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0})); return 'held'`);

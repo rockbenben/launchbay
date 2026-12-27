@@ -83,7 +83,7 @@ func Test拖进来的链接直接落库且不被站内排序吃掉(t *testing.T)
 
 	// 接卡片那一段：抓服务端的片段、只接一行、给它补挂监听、从松手处滑过来。
 	sp := between(js, "async function spliceCardIn(", "\n  }")
-	for _, want := range []string{"fetch('/', ", `li[data-item="' + item + '"]`, `a[href="`, "bindItem(", "flip(new Map([[li, from]]))"} {
+	for _, want := range []string{"fetchRenderedCard(gid, item, url)", "bindItem(", "flip(new Map([[li, from]]))"} {
 		if !strings.Contains(sp, want) {
 			t.Errorf("spliceCardIn 缺 %q：新节点的把手/拖动监听一个都没有，不补挂就是一条死卡片\n%.500s", want, sp)
 		}
@@ -91,7 +91,13 @@ func Test拖进来的链接直接落库且不被站内排序吃掉(t *testing.T)
 	// **在目标组那一个 `<ul>` 里找**（判据是 listOf，见 sortorder_test.go）：大卡带的
 	// 组容器是 `ul.feat-row[data-gid]` 自己，写死 section 就永远找不到它——接不上，
 	// 于是每一次拖进大卡组都静悄悄退回整页重载。
-	if !strings.Contains(sp, "const list = listOf(gid, doc);") {
+	fetch := between(js, "async function fetchRenderedCard(", "\n  }")
+	for _, want := range []string{"fetch('/', ", `li[data-item="' + item + '"]`, `a[href="`, "const list = listOf(gid, doc);"} {
+		if !strings.Contains(fetch, want) {
+			t.Errorf("fetchRenderedCard lacks %q: fetch the exact server-rendered card in its destination group", want)
+		}
+	}
+	if !strings.Contains(fetch, "const list = listOf(gid, doc);") {
 		t.Error("spliceCardIn 找那一行时没有用 listOf：大卡带里同一组的容器是 ul 自己")
 	}
 	// 空组那句「这一组还没有书签」要跟着走：拖进去的就是**第一条**。
@@ -101,18 +107,18 @@ func Test拖进来的链接直接落库且不被站内排序吃掉(t *testing.T)
 	// **先按 id、再按地址**（2026-10-16 复查）：id 是我们发过去的那个、服务端原样落盘，
 	// 它罩得住三种卡片形态（可点的 / 点不动的 / 大卡的），而 `a[href=…]` 只罩得住
 	// 带 href 的那两种；地址留作兜底。
-	if strings.Index(sp, `li[data-item="' + item + '"]`) > strings.Index(sp, `a[href="`) {
+	if strings.Index(fetch, `li[data-item="' + item + '"]`) > strings.Index(fetch, `a[href="`) {
 		t.Error("spliceCardIn 先按地址找了：那只罩得住可点的那一种卡片形态")
 	}
 	// 那一发**必须带 Accept: text/html**：sw.js 只放行「Accept 里带 text/html」的
 	// HTML 请求（给 `/prefs` 那一路留的规矩）。不带就落到资产缓存那条 cache-first，
 	// 第一次执行时被存进去、之后恒读到那一份——症状是新卡片接不上、静悄悄退回
 	// 重载，看上去"有时滑、有时闪"，像随机（与 sw.js 里 `/prefs` 那段同一个形状）。
-	if !strings.Contains(sp, "Accept: 'text/html'") {
+	if !strings.Contains(fetch, "Accept: 'text/html'") {
 		t.Error("spliceCardIn 那一发 fetch 没带 Accept: text/html：它会命中资产缓存里第一次存进去的旧 HTML")
 	}
 	// 卡片标记**只能由服务端画**：脚本再画一份就是"同一份 define 在两处落地"。
-	if strings.Contains(sp, "svgMarkup") || strings.Contains(sp, "innerHTML =") {
+	if strings.Contains(sp, "svgMarkup") || strings.Contains(sp, "innerHTML =") || strings.Contains(fetch, "svgMarkup") || strings.Contains(fetch, "innerHTML =") {
 		t.Error("spliceCardIn 在自己拼卡片的标记：图标那段是全案唯一 svgMarkup 的出口")
 	}
 	// 接不上就退回重载：宁可旧样子，不能屏上没有而盘上有。

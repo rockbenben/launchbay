@@ -91,7 +91,7 @@
         }
       }
     },
-    "/app.70f6d781846b.js": {
+    "/app.b3794c31f786.js": {
       "get": {
         "summary": "⑤ 的应用脚本（内容指纹命名，immutable）",
         "x-credential": "none",

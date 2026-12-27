@@ -2401,9 +2401,8 @@
   //     它罩得住三种卡片形态（可点的卡、不可点的外部地址、大卡）。
   //   · 地址作兜底：id 万一对不上时还有一条路——只认 `a.card` 会在大卡带（那里是
   //     `a.feat-card`）与外部地址那一支同时失效，所以按**任何带 href 的元素**找。
-  async function spliceCardIn(gid, item, url, from) {
-    const fallback = (why) => { console.warn('lb: card not spliced, falling back to reload:', why || '?', gid, url); reloadKeepingPlace({ gid }); };
-    let node = null;
+  async function fetchRenderedCard(gid, item, url = '') {
+    const expectedRev = rev;
     try {
       // **必须显式带 Accept: text/html**（2026-10-16 实拍踩过）：不带时浏览器发的是
       // 默认的 `*/*`，而 sw.js 那一族只放行「Accept 里带 text/html」的 HTML 请求
@@ -2414,11 +2413,17 @@
       const html = await fetch('/', { credentials: 'same-origin', headers: { Accept: 'text/html' } })
         .then((r) => (r.ok ? r.text() : ''));
       const doc = new DOMParser().parseFromString(html, 'text/html');
+      if (rev !== expectedRev || Number(doc.body.dataset.rev) !== expectedRev || doc.body.dataset.profile !== profile) return null;
       const list = listOf(gid, doc);
-      node = (list && list.querySelector('li[data-item="' + item + '"]'))
-        || (list && list.querySelector('a[href="' + url.replace(/"/g, '%22') + '"]'))?.closest('li[data-item]')
+      return list?.querySelector('li[data-item="' + item + '"]')
+        || (url && list?.querySelector('a[href="' + url.replace(/"/g, '%22') + '"]')?.closest('li[data-item]'))
         || null;
-    } catch { /* 抓不到就退回重载 */ }
+    } catch { return null; }
+  }
+
+  async function spliceCardIn(gid, item, url, from) {
+    const fallback = (why) => { console.warn('lb: card not spliced, falling back to reload:', why || '?', gid, url); reloadKeepingPlace({ gid }); };
+    const node = await fetchRenderedCard(gid, item, url);
     const ul = listOf(gid);
     if (!node || !ul) { fallback(!node ? 'row not in fetched page' : 'target group not found'); return; }
     ul.append(document.importNode(node, true)); // 服务端把它放在组末，新来的也在组末
@@ -4013,17 +4018,33 @@
   // 挪走卡带那一份。
   // `before` 由落点处理器**在 await 之前**取出来传进来：dragend 在 drop 之后立刻触发，
   // 而 applyOps 还要一个来回——等真正要用时它已经被清成 null（位置对了、动画没有）。
-  function moveInPlace(dstGid, index, before, dragSrc) {
+  async function moveInPlace(dstGid, index, before, dragSrc) {
     const srcList = dragSrc && listOf(dragSrc.gid);
     const li = srcList && srcList.querySelector('li[data-item="' + dragSrc.id + '"]');
     const ul = listOf(dstGid);
-    if (!li || !ul || srcList.matches(".feat-row") !== ul.matches(".feat-row")) { reloadKeepingPlace(); return; }
+    if (!li || !ul) { reloadKeepingPlace(); return; }
+    let moved = li;
+    // Featured and ordinary cards have different server-rendered markup.
+    // Reuse the same fragment fetch as external drops instead of reloading
+    // the document or transplanting the wrong card shape.
+    if (srcList.matches('.feat-row') !== ul.matches('.feat-row')) {
+      const rendered = await fetchRenderedCard(dstGid, dragSrc.id);
+      if (!rendered || li.parentElement !== srcList || listOf(dstGid) !== ul) {
+        reloadKeepingPlace(); return;
+      }
+      moved = document.importNode(rendered, true);
+      if (before?.has(li)) {
+        before.set(moved, before.get(li));
+        before.delete(li);
+      }
+    }
     li.remove(); // 同组时它自己还在列表里：先摘掉，下标才对得上
     // 插到哪里由 `itemsOf` 说了算，与落点那一份**同一判据**：那处算 index 用的是
     // `li[data-item]`，这里插进去用的是 `ul.children`——两者一旦不是同一批元素，
     // 就是一个下标差一位的错，而屏上看不出来。
     const sibs = itemsOf(ul);
-    ul.insertBefore(li, index == null ? null : sibs[index] || null);
+    ul.insertBefore(moved, index == null ? null : sibs[index] || null);
+    if (moved !== li) bindItem(moved);
     if (dragSrc.gid !== dstGid) {
       bumpCount(dragSrc.gid, -1);
       bumpCount(dstGid, 1);
@@ -4034,13 +4055,16 @@
   }
 
 
-  for (const badge of document.querySelectorAll('.plain .badge.warn.ext')) {
-    const plain = badge.parentElement;
+  function bindExternalAddress(li) {
+    const badge = li.querySelector('.plain .badge.warn.ext');
+    if (!badge) return;
+    const plain = badge.closest('.plain');
+    const code = plain.querySelector('code');
     // 地址也从 `itemURL` 那一处读（判据只有一处）：这一行本来就有一份完整的地址在
     // `<code>` 里，而各处自己读 `<code>` 的形状就是"有一种卡片形态没有 code"。
     const url = itemURL(badge.closest('li') || badge);
     const name = plain?.querySelector('b')?.textContent?.trim() || T('app.edit.fallbackName');
-    if (!url) continue;
+    if (!url) return;
     const tip = badge.getAttribute('title') || '';
     // **拖到书签栏这条路要带得上地址**（用户实测：拖过去的那一格没有 URL）。
     // 提示里那句"拖到收藏夹栏再从那里打开"一直是真出路——Chrome 拦的只是
@@ -4078,7 +4102,7 @@
           const saidText = said ? T('app.copy.done') : T('app.copy.fail');
           btn.title = saidText;
           btn.setAttribute('aria-label', saidText);
-          if (!said) selectText(code);
+          if (!said) selectText(code || plain);
           clearTimeout(timer);
           timer = setTimeout(() => {
             btn.textContent = COPY;
@@ -4101,6 +4125,7 @@
   function bindItem(li) {
     if (li.dataset.lbItemBound) return;
     li.dataset.lbItemBound = '1';
+    bindExternalAddress(li);
     bindMulti(li);
     const itemName = li.querySelector('b')?.textContent || T('app.edit.fallbackName');
     const chk = el('button', {
@@ -4211,13 +4236,13 @@
       // **path 指源组、to 指目标组**。从前两个都填了目标组——同组时两者相等，
       // 于是那条 bug 在同组下完全隐形，一跨组就变成"那个组里没有这条"，整批不写。
       if (!await applyOps([{ op: 'move', path: `groups/${src.gid}/items/${src.id}`, to: dst, index }], 'app.ops.move')) return;
-      moveInPlace(dst, index, before, src);
+      await moveInPlace(dst, index, before, src);
     } else {
       // **不给 index**：服务端 move 在 index 缺席时就是"追加到目标组末尾"
       // （ops.go 里 pos = bound）。自己再算一个下标，等于把"末尾"重算一遍——
       // 而队尾那个 bug 正是这么来的。
       if (!await applyOps([{ op: 'move', path: `groups/${src.gid}/items/${src.id}`, to: dst }], 'app.ops.move')) return;
-      moveInPlace(dst, null, before, src);
+      await moveInPlace(dst, null, before, src);
     }
   });
   // 拖起来的那一位松开（或拖出窗外）时的收尾：清标记、清这一次拖的状态。
