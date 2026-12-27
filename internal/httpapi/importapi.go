@@ -775,7 +775,11 @@ func (s *Server) renderImport(w http.ResponseWriter, r *http.Request, v render.I
 	// 这一页用什么语言：这一份自己记了语言就用它，没记就用默认、再用浏览器说的
 	// 那一门。**在渲染之前定**（而不是每个调用点各写一遍）——这一族有十来个
 	// 调用点，判据只有一处。
-	lang := s.langOf(r, v.Profile)
+	lang, theme := s.adminAppearance(r)
+	v.Theme = theme
+	if v.Profile != "" {
+		lang = s.langOf(r, v.Profile)
+	}
 	page, err := s.deps.Render.ImportPage(v, lang)
 	if err != nil {
 		writeInternalError(w, err)

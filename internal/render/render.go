@@ -295,10 +295,10 @@ func (r *Renderer) PickerPage(opts PickerOptions) (Page, error) {
 			blocked = append(blocked, id)
 		}
 	}
-	// 标题不靠模板猜：空串退回「谁来用？」，漏传不会渲染出一页空白标题。
+	// 标题不靠模板猜：空串退回「选择档案」，漏传不会渲染出一页空白标题。
 	heading := opts.Heading
 	if heading == "" {
-		heading = "谁来用？"
+		heading = "选择档案"
 	}
 	// 标题是调用方按**磁盘目录数**分档后递进来的（opts.Heading）；"这一页到底进不进
 	// 得去"才用**卡片数 + 坏档数**（NoWayIn）。两件事各用各的判据，别把它们并成一个数。
@@ -555,6 +555,7 @@ type AdminAction struct {
 // （能不能导、这份文件读出多少、这次写成了没有），模板只印——与管理页那两张
 // 确认页同一纪律。
 type ImportView struct {
+	Theme string
 	// Mode 是 "pick"（选文件，两个按钮）、"report"（看报告 → 确认写入）、
 	// "done"（直接导入之后的结论）或 "blocked"（档案非空，这条路不通）。
 	Mode    string
@@ -672,6 +673,7 @@ type HistoryRow struct {
 // HistoryView 是改动历史页的输入。行**按时间从新到旧**递进来（ReadHistory 就是
 // 这个顺序），分哪几天由执行器算——"今天/昨天"是显示的事，而它离不开语言。
 type HistoryView struct {
+	Theme string
 	// Profile 只用于 X-LB-Profile：这一页点名到具体的人，缓存与离线桶都要按它分。
 	Profile string
 	Heading string

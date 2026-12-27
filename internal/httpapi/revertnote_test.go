@@ -47,7 +47,7 @@ func Test回退页说清没写分组是什么意思(t *testing.T) {
 		t.Errorf("有行收起了组名，页面上却没有解释它：\n%.800s", body)
 	}
 	// 它是 legend 底下那一句，不是又一个候选。
-	if !strings.Contains(body, "<legend>选一版</legend>") {
+	if !strings.Contains(body, "<legend>选择历史版本</legend>") {
 		t.Fatal("legend 不见了，说明这一族的组标题被改坏了")
 	}
 }

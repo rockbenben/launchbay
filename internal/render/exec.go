@@ -787,6 +787,7 @@ func newExecutor(ix *icons.Index, fc *store.IconCache) *executor {
 // history 渲染改动历史。切到哪一天在这里算（那一节的标题要读语言），
 // 而每一行的短句在调用方已经查好表——见 render.HistoryRow 那条。
 func (e *executor) history(v HistoryView, cat *i18n.Catalog) ([]byte, error) {
+	v.Theme = themeAttr(v.Theme)
 	var buf bytes.Buffer
 	if err := e.historyT.ExecuteTemplate(&buf, "history", historyView{
 		HistoryView: v, Days: historyDays(v.Rows, cat),
@@ -807,6 +808,7 @@ type historyView struct {
 
 // importPage 渲染浏览器收藏夹导入那三步。判据全在 ImportView 里，模板只印。
 func (e *executor) importPage(v ImportView, cat *i18n.Catalog) ([]byte, error) {
+	v.Theme = themeAttr(v.Theme)
 	var buf bytes.Buffer
 	if err := e.importT.ExecuteTemplate(&buf, "import", importView{
 		ImportView: v, CSS: e.cssT, i18nView: newI18nView(cat)}); err != nil {

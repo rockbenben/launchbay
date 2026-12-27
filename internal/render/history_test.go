@@ -192,7 +192,7 @@ func Test历史页零行说清为什么(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := string(page.Body)
-	if !strings.Contains(body, "还没有改动记录") {
+	if !strings.Contains(body, "暂无改动记录") {
 		t.Errorf("零行那一支没把话说出来：%s", head(body))
 	}
 	if strings.Contains(body, `<li class="plain">`) || strings.Contains(body, `<ul class="hist">`) {

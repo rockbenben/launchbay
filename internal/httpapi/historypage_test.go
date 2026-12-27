@@ -137,7 +137,7 @@ func TestHistory_看不到别人的行(t *testing.T) {
 			t.Errorf("kid 那一页漏进了 dad 的东西（%q）：%s", leak, kid)
 		}
 	}
-	if !strings.Contains(kid, "还没有改动记录") {
+	if !strings.Contains(kid, "暂无改动记录") {
 		t.Errorf("kid 那一页该只说一句「没有」：%s", kid)
 	}
 }
@@ -236,15 +236,15 @@ func TestHistory_每种形状都有一句话(t *testing.T) {
 	// 管理员那一族的两句话会打架：机器那一面不带 X-LB-By 时 `by` 缺省记成 `web`，
 	// 于是并排读出来是「网页上 · 由管理员经手」——自相矛盾的一句话。
 	// 判据：**经手人是管理员时他说"谁"，渠道那一格让位**（见 historyRow）。
-	if strings.Contains(page, "网页上 · 由管理员经手") {
+	if strings.Contains(page, "网页界面 · 操作者：管理员") {
 		t.Errorf("管理员那一行同时说了两个经手方：%s", head(page))
 	}
-	if !strings.Contains(page, " · 由管理员经手") {
+	if !strings.Contains(page, " · 操作者：管理员") {
 		t.Errorf("管理员那一行没说清是谁动的：%s", head(page))
 	}
 	var missing []string
 	for _, w := range append(want,
-		"改了这道门的 PIN", "由管理员经手", "停用或启用了这一份", "不动书签",
+		"更改了档案 PIN", "操作者：管理员", "更改了档案启用状态", "账号变更",
 		"回退到第 1 版", "动了 somewhere/else", "sync-template") {
 		// 认不出的渠道**原样印**，不说"未知"：历史里真有过的一行不许被这一页否认。
 		if !strings.Contains(page, w) {
@@ -299,7 +299,7 @@ func TestHistory_一页最多一百次(t *testing.T) {
 		}
 	}
 	page := get(h, "/history", historyDadCookie).Body.String()
-	if !strings.Contains(page, fmt.Sprintf("只列最近 100 次 · 这一份一共记了 %d 次", total)) {
+	if !strings.Contains(page, fmt.Sprintf("仅显示最近 100 条记录（共 %d 条）", total)) {
 		t.Errorf("截断结论没说出来：%s", page)
 	}
 	if n := strings.Count(page, "一处改动"); n != 100 {
@@ -407,7 +407,7 @@ func TestHistory_入口在台面面板上画得出来(t *testing.T) {
 			rec.Code, firstBytes(rec.Body.String()))
 	}
 	if hp := get(h2, "/history", "lb_profile=open"); hp.Code != 200 ||
-		!strings.Contains(hp.Body.String(), "还没有改动记录") {
+		!strings.Contains(hp.Body.String(), "暂无改动记录") {
 		t.Errorf("零改动那一支该 200 并说清为什么是空的：%d %s",
 			hp.Code, firstBytes(hp.Body.String()))
 	}

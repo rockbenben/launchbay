@@ -65,7 +65,7 @@ func TestHome_单档案不问谁来用(t *testing.T) {
 func TestHome_两档案形状不变(t *testing.T) {
 	_, h := setup(t) // setup 的夹具是 dad + kid 两个档案
 	body := get(h, "/", "").Body.String()
-	if !strings.Contains(body, "<h1>谁来用？</h1>") {
+	if !strings.Contains(body, "<h1>选择档案</h1>") {
 		t.Errorf("≥2 的形状要逐字保持:\n%.300s", body)
 	}
 	if n := strings.Count(body, `action="/pin"`); n != 2 {
@@ -373,7 +373,7 @@ func Test提示键只发白名单里有的(t *testing.T) {
 // 于是这条闸今天守的是同一件事的另一头：**httpapi 侧不许出现写死的问句**。
 // want=0 的那一半必须配同支正对照，否则"整包确实没有"与"扫描器坏了"分不出来。
 func Test谁来用问句只在渲染器里(t *testing.T) {
-	const needle = "谁来用"
+	const needle = "选择档案"
 	var inAPI []string
 	for _, g := range packageFuncs(t) {
 		if n := strings.Count(g.body, needle); n != 0 {
@@ -561,7 +561,7 @@ func TestHome_唯一档案读不出用中性标题(t *testing.T) {
 		t.Errorf("唯一档案读不出时页面有 %d 张 PIN 卡，要 0（ListProfiles 跳过坏档）。"+
 			"给它补一张卡等于把死路换成更响的死路：那份档案的 PIN 在读不动的文件里", n)
 	}
-	if !strings.Contains(body, "<code>home</code>") || !strings.Contains(body, "数据文件读不了") {
+	if !strings.Contains(body, "<code>home</code>") || !strings.Contains(body, "数据文件无法读取") {
 		t.Errorf("这一页必须说出是哪一份进不去、为什么:\n%.700s", body)
 	}
 	// 判据一行没动，所以坏掉一个**不开**引导窗口。这一条是整处对策的地面：把 handleRoot

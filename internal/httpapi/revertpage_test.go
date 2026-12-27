@@ -82,14 +82,14 @@ func TestRevertPage_把版本列成人认得出的样子(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, want := range []string{
-		`action="/revert"`,     // 表单指向第二步
-		`name="to-rev"`,        // 那一族的字段名
-		"<legend>选一版</legend>", // 组标题（读屏软件靠它知道这一组 radio 是什么）
-		"第 1 版",                // 版本号
-		"1 条书签",                // 条目数
-		"NAS",                  // 分组名
-		"现在这份会先存成一份快照",         // 后果写死
-		"回我的页面",                // 返回徽标回档案页，不是回管理页
+		`action="/revert"`,           // 表单指向第二步
+		`name="to-rev"`,              // 那一族的字段名
+		"<legend>选择历史版本</legend>",    // 组标题（读屏软件靠它知道这一组 radio 是什么）
+		"第 1 版",                      // 版本号
+		"1 条书签",                      // 条目数
+		"NAS",                        // 分组名
+		"会自动为当前状态保存快照",               // 后果写死
+		"返回书签页",                      // 返回徽标回档案页，不是回管理页
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("页面上少了 %q——一个只有版本号的列表回答不了「退哪一版」", want)
@@ -168,7 +168,7 @@ func TestRevertPage_一份快照都没有时不画表单(t *testing.T) {
 		t.Fatalf("该 200, got %d", rec.Code)
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, "还没有可回退的版本") {
+	if !strings.Contains(body, "暂无可恢复的历史版本") {
 		t.Error("这一页没把「为什么不能退」说清楚")
 	}
 	if strings.Contains(body, `<form method="post"`) {
@@ -331,8 +331,8 @@ func TestRevertPage_坏档也能进来退(t *testing.T) {
 	}
 	// 照实说"现在这一份的**书签**读不出来"：坏的是书签文档（profile.json 读得动，
 	// 否则根本走不到回退页）。说成"这一份读不出来"会让人以为整个档案没了。
-	if !strings.Contains(rec.Body.String(), "这一份的书签读不出来") {
-		t.Error("没照实说「现在这一份的书签读不出来」")
+	if !strings.Contains(rec.Body.String(), "书签数据文件无法读取") {
+		t.Error("没照实说「当前状态：书签数据文件无法读取」")
 	}
 	if !strings.Contains(rec.Body.String(), `name="to-rev"`) {
 		t.Error("坏档时连可回退的版本都不列——这一页正是这种时候的出路")

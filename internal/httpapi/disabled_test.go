@@ -49,7 +49,7 @@ func Test停用档案要说得出为什么进不去(t *testing.T) {
 	}
 	// 选择页要把这句话印出来（白名单里的键才进页面）。
 	page := get(h, "/?err=disabled", "").Body.String()
-	if !strings.Contains(page, "已经被停用") {
+	if !strings.Contains(page, "已停用") {
 		t.Errorf("选择页没印出停用的那句话:\n%.300s", page)
 	}
 }

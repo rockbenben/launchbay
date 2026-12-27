@@ -122,7 +122,12 @@ func (s *Server) handleHistoryPage(w http.ResponseWriter, r *http.Request) {
 		rows = append(rows, s.historyRow(e, dict))
 	}
 
+	theme := ""
+	if p != nil {
+		theme = p.Theme
+	}
 	view := render.HistoryView{
+		Theme:   theme,
 		Profile: id,
 		Heading: dict.tr.t("history.heading", name),
 		Explain: dict.tr.t("history.explain"),

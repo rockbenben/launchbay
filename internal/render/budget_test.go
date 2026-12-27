@@ -177,7 +177,7 @@ func TestBudget_进门页其余形状也在同一线内(t *testing.T) {
 	if gz > budget25Operational {
 		t.Errorf("带坏档那一支 gzip = %d B，超了那条操作线 %d B（线不抬）", gz, budget25Operational)
 	}
-	if !bytes.Contains(bp.Body, []byte("数据文件读不了")) {
+	if !bytes.Contains(bp.Body, []byte("数据文件无法读取")) {
 		t.Error("读数来自没渲染出点名段的空壳页面")
 	}
 }

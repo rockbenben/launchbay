@@ -150,8 +150,8 @@ func TestImport_结论页不把坏地址说成源文件是好的(t *testing.T) {
 		t.Fatalf("确认写入该给结论页（200），得到 %d %s", rec.Code, rec.Body.String())
 	}
 	out := rec.Body.String()
-	if !strings.Contains(out, "每一条都写明了原因") {
-		t.Errorf("结论页该说每条都有原因，实际:\n%.600s", out)
+	if !strings.Contains(out, "以下项目未能导入") {
+		t.Errorf("结论页该说哪些项目未能导入，实际:\n%.600s", out)
 	}
 	if strings.Contains(out, "来源文件里它们是好的") {
 		t.Errorf("结论页把 javascript: 这类坏地址说成源文件是好的:\n%.600s", out)
@@ -341,18 +341,18 @@ func TestImport_进不来的条目被跳过而不是整批失败(t *testing.T) {
 	// 2026-10-12：这两句从前是碎片拼的，钉的字面量里有 `<b>`；现在一句话一个键，
 	// 数字走参数进句子内部。**整句**钉而不是"包含 2"——从前那条「、 3」的多余空格
 	// 正是碎片接缝造出来的，只钉数字就抓不到它回来。
-	if !strings.Contains(page, "会加 2 条书签、1 个分组。") {
-		t.Errorf("该说清会加 2 条书签、1 个分组（并且顿号后不许有多余空格）：\n%.600s", page)
+	if !strings.Contains(page, "将导入 2 条书签，共 1 个分组。") {
+		t.Errorf("该说清将导入 2 条书签、1 个分组：\n%.600s", page)
 	}
-	if !strings.Contains(page, "另有 2 条没能进来") {
-		t.Errorf("该说清有 2 条没能进来：\n%.600s", page)
+	if !strings.Contains(page, "另有 2 条无法导入") {
+		t.Errorf("该说清有 2 条无法导入：\n%.600s", page)
 	}
 	if !strings.Contains(page, "javascript:void(0)") {
 		t.Errorf("报告里要逐条点名哪几条没进来：\n%.600s", page)
 	}
 	// **人话摘要在上，完整报告在下**（2026-10-24）：普通用户要决定的是
 	// "会进哪些组、少了哪几条"，不是 ASCII/id/三条核对。
-	if !strings.Contains(page, "会导入到这些分组") || !strings.Contains(page, "没能进来的：") {
+	if !strings.Contains(page, "会导入到这些分组") || !strings.Contains(page, "无法导入的项目：") {
 		t.Errorf("报告页没有把结论摘要摆在报告上面：\n%.900s", page)
 	}
 
@@ -697,7 +697,7 @@ func TestImport_直接导入一步写进去并点名跳过的那几条(t *testin
 		t.Errorf("该说清写进去几条:\n%.600s", out)
 	}
 	// 少的是哪几条：逐条点名。只有一个数字的话，那几条就再也没人知道了。
-	if !strings.Contains(out, "没能进来") {
+	if !strings.Contains(out, "未能导入") {
 		t.Errorf("有跳过的条目时要点名:\n%.600s", out)
 	}
 	got, err := s.LoadBookmarks("dad")

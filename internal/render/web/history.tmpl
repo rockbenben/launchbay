@@ -1,9 +1,9 @@
 {{define "history"}}<!doctype html>
-<html lang="{{.Lang}}"{{with .Dir}} dir="{{.}}"{{end}}>
+<html lang="{{.Lang}}"{{with .Dir}} dir="{{.}}"{{end}}{{with .Theme}} data-theme="{{.}}"{{end}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark light">
+<meta name="color-scheme" content="{{if .Theme}}{{.Theme}}{{else}}dark light{{end}}">
 <title>{{.Heading}} · launchbay</title>
 <style>{{.CSS}}</style>
 </head>

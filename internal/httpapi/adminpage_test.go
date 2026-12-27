@@ -141,7 +141,7 @@ func TestAdmin_坏档案占一行且没有死按钮(t *testing.T) {
 	if !strings.Contains(body, "kid") {
 		t.Errorf("坏档案整行消失了（spec §12：消失比报 0 更坏）:\n%s", body)
 	}
-	if !strings.Contains(body, "读不了") {
+	if !strings.Contains(body, "文件损坏") {
 		t.Errorf("坏档案那行要说清读不了:\n%.400s", body)
 	}
 	if strings.Contains(body, `value="kid"`) {
@@ -168,7 +168,7 @@ func TestAdmin_坏profile档案也占一行(t *testing.T) {
 	if !strings.Contains(body, "kid") {
 		t.Errorf("profile.json 坏的档案没在管理页占一行（spec §12）:\n%s", body)
 	}
-	if !strings.Contains(body, "读不了") {
+	if !strings.Contains(body, "文件损坏") {
 		t.Errorf("坏档案那行要说清读不了:\n%.400s", body)
 	}
 	if strings.Contains(body, `value="kid"`) {
@@ -658,11 +658,11 @@ func TestAdmin_坏档那一格不给做不到的承诺(t *testing.T) {
 	// （2026-10-20 改措辞：原来写「得自己动手修那个文件」，那把活派给了读这句话的
 	//  人，而同一产品的 broken.p2 说的是「复制给帮你装这台机器的人」——两处对同一
 	//  件事指了两个不同的人。新的说法与 picker.blocked.main 那一族对齐。）
-	if !strings.Contains(body, "那个文件要在这台机器上修好") {
+	if !strings.Contains(body, "请在服务器数据目录中修复该档案文件") {
 		t.Errorf("坏档那一格没给出诚实出路:\n%.500s", body)
 	}
-	if !strings.Contains(body, "数据文件读不了") {
-		t.Errorf("坏档那一行丢了那句状态（管理页与进门页同一词汇）:\n%.500s", body)
+	if !strings.Contains(body, "文件损坏") {
+		t.Errorf("坏档那一行丢了那句状态:\n%.500s", body)
 	}
 	// 正对照：两行档案仍然都在（爸爸是健康的、kid 是坏的那份）。没有这条，上面三条
 	// 会因为"整页没渲染出档案行"而一起成立——那是假绿。

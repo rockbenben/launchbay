@@ -90,7 +90,7 @@ func TestAdmin_四条只认管理员会话(t *testing.T) {
 func TestAdmin_删档确认页写明后果(t *testing.T) {
 	_, h, dad := adminScene(t)
 	body := adminPageGet(t, h, "/admin/delete?profile=kid", dad)
-	for _, want := range []string{"小满", "确认删掉", "/admin/delete"} {
+	for _, want := range []string{"小满", "确认删除", "/admin/delete"} {
 		if !strings.Contains(*body, want) {
 			t.Errorf("删档确认页里缺少「%s」", want)
 		}
@@ -319,24 +319,24 @@ func TestAdmin_设PIN页分清加与改(t *testing.T) {
 			t.Fatalf("撤掉 kid 的 PIN 该 303，实际 %d %s", rec.Code, rec.Body)
 		}
 		body := adminPageGet(t, h, "/admin/pin?profile=kid", dad)
-		for _, want := range []string{"加 PIN", "加一道 PIN"} {
+		for _, want := range []string{"设置 PIN", "为「"} {
 			if !strings.Contains(*body, want) {
 				t.Errorf("加 PIN 的确认页里缺少「%s」", want)
 			}
 		}
-		if strings.Contains(*body, "改 PIN") {
+		if strings.Contains(*body, "更改 PIN") {
 			t.Error("kid 已经没设 PIN 了，页面上却说的是「改」")
 		}
 	})
 
 	t.Run("设过 PIN 的那一份：说「改」，并说清旧 PIN 当场作废", func(t *testing.T) {
 		body := adminPageGet(t, h, "/admin/pin?profile=dad", dad)
-		for _, want := range []string{"改 PIN", "当场作废"} {
+		for _, want := range []string{"更改 PIN", "立即失效"} {
 			if !strings.Contains(*body, want) {
 				t.Errorf("改 PIN 的确认页里缺少「%s」", want)
 			}
 		}
-		if strings.Contains(*body, "加一道 PIN") {
+		if strings.Contains(*body, "为「") {
 			t.Error("dad 已经设过 PIN，页面上却说的是「加」")
 		}
 	})

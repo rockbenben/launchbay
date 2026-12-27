@@ -48,7 +48,7 @@ func Test语言_404页与坏档页也走整条链(t *testing.T) {
 	// 断言里那两处 `&#39;` 是**转义后的撇号**（html/template 转的，屏上是 '）。
 	rec := getLang(h, "/nope-not-here", "", "en")
 	body := rec.Body.String()
-	if !strings.Contains(body, "That page isn&#39;t here") {
+	if !strings.Contains(body, "Page not found") {
 		t.Errorf("英文浏览器该拿到英文的 404 页：\n%.300s", body)
 	}
 	if strings.Contains(body, "找不到页面") {
@@ -70,10 +70,10 @@ func Test语言_404页与坏档页也走整条链(t *testing.T) {
 	cookie := sessionCookie(t, loginAs(t, h, "dad", "1234"))
 	rec = getLang(h, "/", cookie, "en")
 	body = rec.Body.String()
-	if !strings.Contains(body, "This profile&#39;s data file cannot be read.") {
+	if !strings.Contains(body, "Unable to read profile data") {
 		t.Errorf("英文浏览器该拿到英文的坏档页：\n%.300s", body)
 	}
-	if strings.Contains(body, "这个档案的数据文件读不了。") {
+	if strings.Contains(body, "无法读取档案数据") {
 		t.Errorf("坏档页上还留着中文：\n%.300s", body)
 	}
 }
@@ -116,7 +116,7 @@ func Test语言_AcceptLanguage带权重也认得出(t *testing.T) {
 	}
 	// 主链：说中文的客户端拿到中文首页（从前拿到英文）。
 	rec := getLang(h, "/", "", "zh;q=0.9")
-	if !strings.Contains(rec.Body.String(), "谁来用？") && !strings.Contains(rec.Body.String(), "爸爸") {
+	if !strings.Contains(rec.Body.String(), "选择档案") && !strings.Contains(rec.Body.String(), "爸爸") {
 		t.Errorf("zh;q=0.9 的客户端该拿到中文页：\n%.300s", rec.Body)
 	}
 	// 站级默认一旦有人设过，浏览器那一格轮不到（链条的顺序不许反）。
@@ -124,7 +124,7 @@ func Test语言_AcceptLanguage带权重也认得出(t *testing.T) {
 		t.Fatal(err)
 	}
 	rec = getLang(h, "/", "", "zh;q=0.9")
-	if !strings.Contains(rec.Body.String(), "Who is this for?") {
+	if !strings.Contains(rec.Body.String(), "Choose a profile") {
 		t.Errorf("管理员设过默认之后，浏览器那一格不该抢在前面：\n%.300s", rec.Body)
 	}
 }

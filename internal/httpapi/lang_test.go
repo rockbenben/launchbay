@@ -367,7 +367,7 @@ func TestAdminLanguage_两步确认页也随语言翻(t *testing.T) {
 		t.Fatalf("落盘: %v", err)
 	}
 	for _, tc := range []struct{ page, want string }{
-		{"/admin/pin?profile=kid", "Change the PIN of"},
+		{"/admin/pin?profile=kid", "Change PIN for"},
 		{"/admin/delete?profile=kid", "Delete "},
 		{"/admin/disable?profile=kid", "Disable "},
 	} {
@@ -385,8 +385,8 @@ func TestAdminLanguage_两步确认页也随语言翻(t *testing.T) {
 	rec := get(h, "/revert", kid)
 	if rec.Code != http.StatusOK {
 		t.Errorf("GET /revert 该 200，实际 %d（Location=%q）", rec.Code, rec.Header().Get("Location"))
-	} else if !strings.Contains(rec.Body.String(), "to an earlier version?") {
-		t.Errorf("GET /revert 没有英文标题 %q", "to an earlier version?")
+	} else if !strings.Contains(rec.Body.String(), "Restore a version of") {
+		t.Errorf("GET /revert 没有英文标题 %q", "Restore a version of")
 	}
 }
 

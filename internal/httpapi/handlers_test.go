@@ -274,7 +274,7 @@ func TestRootNoticeComesFromWhitelistNotQuery(t *testing.T) {
 		t.Fatalf("code %d", rec.Code)
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, "PIN 不对") {
+	if !strings.Contains(body, "PIN 不正确") {
 		t.Fatalf("白名单文案没进页面: %s", body)
 	}
 	if !strings.Contains(body, `role="alert"`) {

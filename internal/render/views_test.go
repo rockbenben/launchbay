@@ -1248,7 +1248,7 @@ func TestPickerPage_三形状(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 基线：≥2 的形状与 P1-④ 验收时逐字一致的两条硬事实。
-	if !strings.Contains(string(two.Body), "<h1>谁来用？</h1>") {
+	if !strings.Contains(string(two.Body), "<h1>选择档案</h1>") {
 		t.Errorf("多人形状 h1 不对（默认标题没接上，或漏传时渲染了空白标题）:\n%.300s", two.Body)
 	}
 	if n := strings.Count(string(two.Body), `action="/pin"`); n != 2 {
@@ -1407,7 +1407,7 @@ func TestPickerPage_引导页把后果说在页面上(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := string(setup.Body)
-	for _, want := range []string{"管理密钥", "管理页", "选择自己的档案", "输入 PIN"} {
+	for _, want := range []string{"管理密钥", "管理页", "点击档案即可进入", "PIN"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("引导页缺 %q（它得把后果说清）:\n%.500s", want, body)
 		}
@@ -2268,7 +2268,7 @@ func TestBrokenPage_主句是人话原文在details里(t *testing.T) {
 	if strings.Contains(h1, ".json") || strings.Contains(h1, "第 ") {
 		t.Errorf("主句里混进了技术细节（文件名/行号该收进 details）:\n%s", h1)
 	}
-	if !strings.Contains(h1, "这个档案的数据文件读不了") {
+	if !strings.Contains(h1, "无法读取档案数据") {
 		t.Errorf("主句要是那句人话:\n%s", h1)
 	}
 	if !strings.Contains(body, `<details class="tech"`) || !strings.Contains(body, "<summary>") {
@@ -2397,7 +2397,7 @@ func TestAdminPage_建档表单与提示在场(t *testing.T) {
 	// 这一句原本钉的是勾选那一行——**2026-10-12 那个勾选随 admin 属性一起删掉了**，
 	// 所以判据落到同一页唯一还讲这件事的地方：admin.count（「看不到任何人存了什么」）。
 	// 保留的理由与上面那条一样：这一页是唯一会出现"管理员"这个身份的地方。
-	if !strings.Contains(body, `看不到任何人存了什么`) {
+	if !strings.Contains(body, `不展示任何书签内容`) {
 		t.Error("这一页没说清管理员**看不到**任何人的书签：能管这台机器不等于能读别人的东西")
 	}
 	if strings.Contains(body, `可以看与改所有人的书签`) {
@@ -2420,7 +2420,7 @@ func TestAdminPage_建档表单与提示在场(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(emptyPage.Body), "还没有档案") {
+	if !strings.Contains(string(emptyPage.Body), "暂无档案") {
 		t.Errorf("管理页零档案时应在表格中显示空状态提示:\n%.400s", emptyPage.Body)
 	}
 }
@@ -2533,22 +2533,16 @@ func TestPickerPage_进不去的档案要点名(t *testing.T) {
 	if !strings.Contains(body, "<code>mom</code>") {
 		t.Errorf("坏档没点名（要给 <code>mom</code>）:\n%.700s", body)
 	}
-	if !strings.Contains(body, "数据文件读不了") {
+	if !strings.Contains(body, "数据文件无法读取") {
 		t.Errorf("没说出为什么进不去:\n%.700s", body)
 	}
-	// 出路那句必须说"在这台机器上修"：产品里没有页面内的修法，给个按钮就是假出口。
-	// 钉的是**那半句**（"在这台机器上" + "修好"），不是整句：坏档可能有好几个，
-	// 2026-10-19 起那句从"那个文件"改成"那些档案文件"（英文那边本来就是复数），
-	// 2026-10-20 改判后整句又重写过（不再说"暂时进不去"——它不会自己好）。
-	if !strings.Contains(body, "在这台机器上") || !strings.Contains(body, "修好") {
+	if !strings.Contains(body, "服务器上") || !strings.Contains(body, "修复") {
 		t.Errorf("出路没说实话:\n%.700s", body)
 	}
-	// 形状：一行小字，不是卡片。卡片这张脸在说"可以进来"，而它进不去——实拍里画成
-	// 卡片时它看起来像一张坏掉的卡（大片空白 + 一行小字），比"这一份坏了"更像页面出错。
 	if strings.Contains(body, `<li class="plain">`) || strings.Contains(body, "<li><code>mom</code>") {
 		t.Errorf("坏档被画成了卡片形状（它进不去，不该占一张卡）:\n%.700s", body)
 	}
-	if !strings.Contains(body, `<p class="hint">进不去的档案：<code>mom</code></p>`) {
+	if !strings.Contains(body, `<p class="hint">无法打开的档案：<code>mom</code></p>`) {
 		t.Errorf("坏档那一行没带上它自己的标签（光一行 id 会像隔壁卡片的注脚）:\n%.700s", body)
 	}
 	// 措辞要说准：坏一份与坏三份的主句必须一字不差。这是结构判据——禁某个词（"这几份"）
@@ -2581,7 +2575,7 @@ func TestPickerPage_全都进不去时不许只剩空列表(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := string(page.Body)
-	if !strings.Contains(body, "<code>dad</code>") || !strings.Contains(body, "数据文件读不了") {
+	if !strings.Contains(body, "<code>dad</code>") || !strings.Contains(body, "数据文件无法读取") {
 		t.Errorf("唯一档案读不动时这页必须说出是哪一份、为什么:\n%.700s", body)
 	}
 	// 0 张卡是这个形状的定义（PIN 根本无从验证），不是待修的缺陷。这一行防的是
