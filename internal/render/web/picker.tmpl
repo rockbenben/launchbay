@@ -13,6 +13,9 @@
 <title>{{.Heading}}</title>
 <style>{{.CSS}}
 .picker-brand::before{content:"";width:24px;height:24px;flex:0 0 auto;background:#fa502c;clip-path:polygon(0 85%,49% 4%,58% 51%,34% 85%,47% 85%,72% 36%,100% 85%,0 85%,0 94%,100% 94%,100% 100%,0 100%)}
+.picker-page .pick-face .ic{text-transform:uppercase;letter-spacing:-.02em;background:hsl(var(--chip-h,22) 34% 26%);color:hsl(var(--chip-h,22) 72% 86%);box-shadow:inset 0 0 0 1px hsl(var(--chip-h,22) 38% 38%)}
+@media (prefers-color-scheme:light){:root:not([data-theme]) .picker-page .pick-face .ic{background:hsl(var(--chip-h,22) 52% 91%);color:hsl(var(--chip-h,22) 45% 24%);box-shadow:inset 0 0 0 1px hsl(var(--chip-h,22) 38% 80%)}}
+[data-theme=light] .picker-page .pick-face .ic{background:hsl(var(--chip-h,22) 52% 91%);color:hsl(var(--chip-h,22) 45% 24%);box-shadow:inset 0 0 0 1px hsl(var(--chip-h,22) 38% 80%)}
 </style>
 </head>
 <body class="entry-page picker-page">

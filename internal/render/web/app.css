@@ -236,7 +236,8 @@ html[data-bg-tone] body:not(:has(>.bookmark-header)) section.prefs{background:va
 .cmdk-list{list-style:none;margin:0;padding:8px;max-width:none;overflow:auto;overscroll-behavior:contain}
 /* 44px Rule #7 */
 .cmdk-list li{display:flex;gap:10px;align-items:baseline;padding:9px 12px;min-height:44px;border-radius:10px;cursor:pointer}
-.cmdk-list li.sel{background:var(--accent-tint);box-shadow:inset 3px 0 0 var(--accent)}
+.cmdk-list li.sel{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line-s)}
+.cmdk-list li.sel .tag{background:var(--card)}
 .cmdk-list b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cmdk-list code{flex:0 0 auto;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr}
 .cmdk-empty{margin:10px 12px;font-size:13px;color:var(--ink2)}
@@ -277,7 +278,7 @@ li[data-item].sel-mark>.pick-chk{background:var(--accent);border-color:var(--acc
   li[data-item].sel-mark>.pick-chk{background:Highlight;border-color:Highlight;color:HighlightText}
 }
 .multi-toggle{display:grid;place-items:center;flex:0 0 auto;width:44px;height:44px;padding:0;
-  background:transparent;border:1px solid transparent;border-radius:10px;color:var(--ink2);cursor:pointer;
+  background:transparent;border:1px solid transparent;border-radius:50%;color:var(--ink2);cursor:pointer;
   transition:color .14s ease,background .14s ease,border-color .14s ease}
 .multi-toggle::before{content:"";width:15px;height:15px;border:1.8px solid currentColor;border-radius:4px;grid-area:1/1}
 .multi-toggle::after{content:"";width:7px;height:3.5px;border:solid currentColor;border-width:0 0 1.8px 1.8px;
@@ -1032,7 +1033,8 @@ body:has(.sel-mark,.sheet:not([hidden])) #lb-banner.multi-hint{display:none}
 #lb-prefs .prefs-done .primary{min-width:104px;border-radius:30px}
 #lb-prefs .prefs-pane{min-width:0}
 #lb-prefs .prefs-sec{display:flex;align-items:center;gap:9px;font-size:17px;color:var(--ink);font-weight:700;
-  margin:0;padding:0 0 8px;border:0;border-bottom:2px solid var(--ink);letter-spacing:0}
+  margin:0;padding:0 0 8px;border:0;border-bottom:1px solid var(--line-s);letter-spacing:0}
+#lb-prefs .prefs-sec:not(:first-child){margin-top:16px}
 #lb-prefs .prefs-sec::before{content:"";display:block;width:11px;height:11px;flex:none;border-radius:50%;background:#98b73d}
 #lb-prefs .prefs-sec:nth-of-type(2)::before{background:#f47b61}
 #lb-prefs #prefs-pane-out .prefs-sec::before{background:#9679ed}
@@ -1060,9 +1062,11 @@ body:has(.sel-mark,.sheet:not([hidden])) #lb-banner.multi-hint{display:none}
 #lb-prefs #prefs-pane-look>.prefs-row>.prefs-field>*{grid-row:auto;grid-column:auto}
 #lb-prefs .prefs-label{font-size:15px;font-weight:500;overflow-wrap:anywhere}
 #lb-prefs .pref-disclosure>.prefs-row{padding:10px 0!important}
-#lb-prefs .prefs-field .prefs-keys:not(.prefs-view-options){padding:3px;background:var(--surface);border-radius:25px;gap:2px}
-#lb-prefs .prefs-field .prefs-keys button{min-width:0;padding:6px 10px;color:var(--ink2);background:none;border-color:transparent;border-radius:24px;overflow-wrap:anywhere}
-#lb-prefs .prefs-field .prefs-keys button[aria-pressed=true]{background:var(--ink);color:var(--paper);box-shadow:none}
+#lb-prefs #prefs-pane-look .prefs-field .prefs-keys:not(.prefs-view-options){padding:3px;background:var(--surface);border-radius:25px;gap:2px}
+#lb-prefs #prefs-pane-look .prefs-field .prefs-keys button{min-width:0;padding:6px 10px;color:var(--ink2);background:none;border-color:transparent;border-radius:24px;overflow-wrap:anywhere}
+#lb-prefs #prefs-pane-look .prefs-field .prefs-keys button[aria-pressed=true]{background:var(--ink);color:var(--paper);box-shadow:none}
+#lb-prefs #prefs-pane-out .prefs-keys a.badge,#lb-prefs #prefs-pane-out .prefs-keys .badge.disabled{border-radius:999px;box-shadow:none}
+#lb-prefs #prefs-pane-out .prefs-file-form>button{border-radius:999px}
 #lb-prefs .prefs-field .prefs-view-options{flex-wrap:nowrap;gap:7px}
 #lb-prefs .prefs-field .prefs-view-options button{flex:1 1 0;border:1px solid var(--line-s);background:var(--card);border-radius:12px;color:var(--ink);font-size:13px;gap:5px}
 #lb-prefs .prefs-field .prefs-view-options button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);border-color:var(--ink);background:var(--surface)}

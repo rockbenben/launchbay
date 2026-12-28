@@ -260,7 +260,7 @@ func TestImport_非空档案不许导(t *testing.T) {
 	if strings.Contains(out, `type="file"`) {
 		t.Errorf("非空档案不该还给上传表单:\n%.600s", out)
 	}
-	if !strings.Contains(out, "已经有") {
+	if !strings.Contains(out, "已有") {
 		t.Errorf("该说清为什么导不了:\n%.600s", out)
 	}
 	after, _ := s.LoadBookmarks("dad")
