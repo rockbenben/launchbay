@@ -296,9 +296,14 @@ try {
   console.log('PASS D2 cards only in featured groups, custom artwork and color survive reload');
   // Both settings surfaces share a pane: spacing must separate the actual forms,
   // not just the outer container that holds the hidden panes.
-  const checkSettingsSpacing = async () => {
-    const gap = await run(`(()=>{const rows=[...document.querySelectorAll('#prefs-pane-look > .prefs-row')];return rows[1].getBoundingClientRect().top-rows[0].getBoundingClientRect().bottom})()`);
-    assert.ok(gap >= 10, `Settings forms touch: gap=${gap}`);
+  const checkSettingsSpacing = async (surface = 'settings') => {
+    const gaps = await run(`(() => {
+      const rows = [...document.querySelectorAll('#prefs-pane-look > .prefs-row')]
+        .map(row => row.getBoundingClientRect()).filter(rect => rect.height > 0 && rect.width > 0);
+      return rows.slice(1).map((rect, i) => rect.top - rows[i].bottom);
+    })()`);
+    assert.ok(gaps.length >= 1, `${surface}: expected visible settings forms`);
+    assert.ok(gaps.every(gap => gap >= 10), `${surface}: settings forms touch: gaps=${gaps.join(', ')}`);
   };
   await ev(`document.getElementById('lb-prefs-open').click()`);
   await waitFor(c, `!!document.querySelector('#lb-prefs #prefs-pane-look > .prefs-row')`, 8000);
@@ -409,6 +414,7 @@ try {
       await ev(`document.getElementById('lb-prefs-open').click()`);
       await waitFor(c, `!!document.querySelector('#lb-prefs-language')`, 8000);
     }
+    await checkSettingsSpacing(`mobile ${lang}`);
     assert.equal(await run(`document.getElementById('lb-prefs-open').textContent`), catalog['prefs.open.label'], lang);
     assert.equal(await run(`document.getElementById('lb-prefs-h').textContent`), catalog['prefs.heading'], lang);
     const headings = await run(`Array.from(document.querySelectorAll('#prefs-pane-look > h3'), h => h.textContent)`);

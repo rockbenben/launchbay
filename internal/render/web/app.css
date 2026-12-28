@@ -1061,7 +1061,6 @@ body:has(.sel-mark,.sheet:not([hidden])) #lb-banner.multi-hint{display:none}
 .pref-disclosure[open]:has(.prefs-bg)>summary::after{margin-inline-start:auto}
 .pref-disclosure:not([open])>summary::after,.opening button[aria-expanded=false]::after{transform:rotate(-45deg)}
 [dir=rtl] .pref-disclosure:not([open])>summary::after,[dir=rtl] .opening button[aria-expanded=false]::after{transform:rotate(135deg)}
-#lb-prefs #prefs-pane-look{gap:8px}
 #lb-prefs #prefs-pane-look .prefs-row{padding:0;border:0}
 #lb-prefs #prefs-pane-look>.prefs-row,#lb-prefs #prefs-pane-look>.pref-disclosure{
   background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px}
