@@ -206,6 +206,7 @@ func TestHeroCardBackgroundAndCleanControls(t *testing.T) {
 		"--feat-icon-bg:light-dark(#f4f3ec,#2e302a);",
 		"body[data-multi] #main-content .feat-row>li>.pick-chk{",
 		"body[data-multi] #main-content>section[data-gid]{",
+		`.desk-more .multi-toggle[aria-pressed=true]::before{`,
 		"border-top:1px solid var(--desk-border);",
 		"border-top-color:color-mix(in oklab,var(--desk-text) 20%,transparent);",
 		".desk-tabs details[open]>summary::before{",

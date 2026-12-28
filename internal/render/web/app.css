@@ -20,8 +20,8 @@
 .bookmark-header .search .search-clear[hidden]{display:none}
 .bookmark-header .search:has(.search-clear) input::-webkit-search-cancel-button{display:none}
 .bookmark-header .search{box-shadow:none}
-.bookmark-header .add{font-weight:600;background:var(--accent);color:var(--on-accent);border-color:var(--accent);box-shadow:none}
-.bookmark-header .add:hover{background:var(--accent);color:var(--on-accent);box-shadow:0 0 0 3px var(--accent-tint);filter:none}
+.bookmark-header .add{font-weight:550;background:var(--surface);color:var(--ink);border-color:var(--line-s);box-shadow:none}
+.bookmark-header .add:hover{background:var(--card);color:var(--ink);border-color:var(--accent);box-shadow:none;filter:none}
 .bookmark-header nav>a:hover{background:var(--surface)}
 .bookmark-header .profmenu .badge{background:var(--surface)}
 .bookmark-header .profmenu .badge:hover{background:var(--card)}
@@ -262,7 +262,7 @@ li:focus-within .pencil,li:focus-within .copybtn{opacity:1;color:var(--ink);bord
 }
 @media (forced-colors:active){.pencil,.copybtn{opacity:1;border-color:CanvasText}}
 
-.pick-chk{position:absolute;top:50%;inset-inline-start:8px;transform:translateY(-50%);z-index:3;
+.pick-chk{position:absolute;top:50%;inset-inline-end:10px;transform:translateY(-50%);z-index:3;
   width:20px;height:20px;padding:0;display:grid;place-items:center;border-radius:6px;
   border:1.5px solid var(--line-s);background:var(--card);color:transparent;
   font:700 12px/1 system-ui,-apple-system,sans-serif;cursor:pointer;
@@ -642,11 +642,16 @@ html:is([data-bg],[data-bg-tone]) .shell{--desk-row:var(--card)}
   .bookmark-header .desk-more button:is(.theme-quick,.multi-toggle){
     display:grid;grid-template-columns:20px 1fr;justify-items:start;align-items:center;gap:10px;
     inline-size:100%;height:auto;min-height:44px;padding:10px;color:var(--ink);white-space:normal;line-height:1.4}
+  .desk-more .multi-toggle::before{display:grid;place-items:center;width:16px;height:16px;
+    border-width:1.6px;border-radius:4px;border-color:var(--ink2);color:transparent;
+    font:700 11px/1 system-ui,-apple-system,sans-serif}
   .desk-more .multi-toggle::before,.desk-more .multi-toggle::after{justify-self:center}
   .desk-more .multi-toggle::after{content:attr(aria-label);grid-area:1/2;justify-self:start;
     border:0;transform:none;width:auto;height:auto}
   .desk-more .theme-quick::after{content:attr(aria-label)}
-  .desk-more .multi-toggle[aria-pressed=true]::before{background:var(--accent)}
+  .desk-more .multi-toggle[aria-pressed=true]{background:var(--accent-tint);color:var(--ink);font-weight:600}
+  .desk-more .multi-toggle[aria-pressed=true]::before{
+    content:"✓";content:"✓"/"";background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
   .desk-more .desk-menu button:hover{background:var(--surface)}
   .desk-tabs summary{font-size:inherit;gap:6px;list-style:none}
   .desk-tabs summary::-webkit-details-marker{display:none}
@@ -660,8 +665,9 @@ html:is([data-bg],[data-bg-tone]) .shell{--desk-row:var(--card)}
     background:radial-gradient(circle at 3px 50%,currentColor 1px,transparent 2px)}
   .desk-tabs :is(a,summary):hover,.desk-tools button:hover{text-decoration:underline;text-underline-offset:5px}
   .desk-tabs details{position:relative}
-  .bookmark-header .add{grid-area:1/4;font-weight:600;padding-inline:18px;border-radius:24px}
-  .bookmark-header .add,.bookmark-header .add:hover{background:var(--desk-type,var(--ink));color:var(--desk-paper,var(--bg));border-color:transparent}
+  .bookmark-header .add{grid-area:1/4;font-weight:550;padding-inline:16px;border-radius:24px;
+    background:var(--surface);color:var(--ink);border-color:var(--line-s)}
+  .bookmark-header .add:hover{background:var(--card);color:var(--ink);border-color:var(--accent)}
   .bookmark-header>nav{grid-area:1/5;max-width:36vw;gap:4px}
   .bookmark-header .profmenu{order:1}
   .bookmark-header .profmenu .badge{border-radius:24px}
@@ -1180,9 +1186,9 @@ html[data-bg="1"] body[data-card-background=hide] #main-content .feat-card{
 html[data-bg="1"] body[data-card-background=hide] #main-content a.feat-card:hover{
   background:color-mix(in oklab,var(--feat-bg-hi) 92%,transparent)}
 
-/* Multi-select checkboxes: top-end on featured cards, leading column with reserved padding on rows. */
+/* Multi-select checkboxes: top-end on featured cards, trailing slot on rows (zero layout shift). */
 body[data-multi] #main-content .feat-row>li>.pick-chk{
-  top:14px;inset-inline-start:auto;inset-inline-end:14px;transform:none;
+  top:14px;inset-inline-end:14px;transform:none;
   width:22px;height:22px;border-radius:7px;
   background:color-mix(in srgb,var(--card) 88%,transparent);
   border-color:color-mix(in srgb,var(--ink) 28%,transparent);
@@ -1197,22 +1203,21 @@ body[data-multi][data-card-background=hide] #main-content .feat-row>li:not(.sel-
 body[data-multi][data-card-background=hide] #main-content .feat-row>li:not(.sel-mark):hover>.pick-chk{
   border-color:var(--accent)}
 body[data-multi] #main-content>section[data-gid]{
-  & li[data-item]>:is(.card,.plain){padding-inline-start:36px}
-  & li[data-item]:not([data-tags])>.card{padding-inline-end:10px}
   & li[data-item].sel-mark{border-bottom-color:transparent}
   & li[data-item].sel-mark>:is(.card,.plain){
     background:var(--accent-tint);border-radius:10px;box-shadow:inset 0 0 0 1.5px var(--accent)}
 }
+body[data-multi]:not([data-searching]) #main-content>section[data-gid] li[data-tags]{
+  &>:is(.card,.plain){padding-inline-end:44px}
+  & .tags-row{display:none}
+}
 body[data-multi][data-profile-view=dense] #main-content>section[data-gid]{
-  & li[data-item]>.pick-chk{width:18px;height:18px;inset-inline-start:6px;border-radius:5px;font-size:11px}
+  & li[data-item]>.pick-chk{width:18px;height:18px;inset-inline-end:6px;border-radius:5px;font-size:11px}
   & li[data-item]>.pick-chk::before{inset:-8px}
-  & li[data-item]>:is(.card,.plain){padding-inline-start:30px}
 }
 @media (max-width:1100px){
   body[data-multi] #main-content>section[data-gid]{
-    & li[data-item]>.pick-chk{inset-inline-start:6px;width:20px;height:20px}
-    & li[data-item]>:is(.card,.plain){padding-inline-start:34px}
-    & li[data-item]:not([data-tags])>.card{padding-inline-end:8px}
+    & li[data-item]>.pick-chk{inset-inline-end:4px;width:20px;height:20px}
   }
 }
 @media (max-width:700px){
@@ -1221,8 +1226,7 @@ body[data-multi][data-profile-view=dense] #main-content>section[data-gid]{
 }
 @media (max-width:360px){
   body[data-multi] #main-content>section[data-gid]{
-    & li[data-item]>.pick-chk{inset-inline-start:4px;width:18px;height:18px}
-    & li[data-item]>:is(.card,.plain){padding-inline-start:28px}
+    & li[data-item]>.pick-chk{inset-inline-end:3px;width:18px;height:18px}
   }
 }
 @media (max-width:700px){

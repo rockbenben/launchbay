@@ -116,7 +116,7 @@
         }
       }
     },
-    "/app.8c134f8de8ca.css": {
+    "/app.dac522839f97.css": {
       "get": {
         "summary": "⑤/⑥ 的交互样式（内容指纹命名，immutable）",
         "x-credential": "none",
