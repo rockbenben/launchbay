@@ -202,8 +202,10 @@ func TestHeroCardBackgroundAndCleanControls(t *testing.T) {
 	for _, sel := range []string{
 		"body[data-card-background=hide] #main-content .feat-card{",
 		"body[data-card-background=hide] #main-content .feat-card::before",
-		"--feat-bg:light-dark(#fcfbf8,#20211d);",
-		"--feat-icon-bg:light-dark(#f2f1ea,#2e302a);",
+		"--feat-bg:light-dark(#fff,#232420);",
+		"--feat-icon-bg:light-dark(#f4f3ec,#2e302a);",
+		"body[data-multi] #main-content .feat-row>li>.pick-chk{",
+		"body[data-multi] #main-content>section[data-gid]{",
 		"border-top:1px solid var(--desk-border);",
 		"border-top-color:color-mix(in oklab,var(--desk-text) 20%,transparent);",
 		".desk-tabs details[open]>summary::before{",
