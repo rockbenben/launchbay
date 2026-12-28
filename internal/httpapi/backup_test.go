@@ -477,7 +477,7 @@ func TestRestoreForm_不是这份格式的文件在页面上说清(t *testing.T)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("没成也要把面板画回来（200），得到 %d: %s", rec.Code, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), "不是导出的那种备份") {
+	if !strings.Contains(rec.Body.String(), "不是有效的备份文件") {
 		t.Errorf("页面上要说清为什么没成:\n%.600s", rec.Body.String())
 	}
 	p, err := s.LoadProfile("dad")

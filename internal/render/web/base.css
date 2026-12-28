@@ -157,8 +157,8 @@ a.badge,button.badge{font-size:13px;padding:7px 14px;border-radius:999px;border:
   background:var(--card);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;
   transition:transform .16s ease,border-color .16s ease,background .16s ease}
 a.badge:hover,button.badge:hover{background:var(--card-hi);border-color:var(--accent)}
-a.badge.danger,button.badge.danger{border-color:var(--bad);color:var(--bad-text)}
-a.badge.danger:hover,button.badge.danger:hover{background:rgba(240,113,103,.14);border-color:var(--bad)}
+:is(a,button).badge.danger{border-color:var(--bad);color:var(--bad-text)}
+:is(a,button).badge.danger:hover{background:rgba(240,113,103,.14);border-color:var(--bad)}
 .tag{border:0;color:var(--ink2);background:var(--surface)}
 .tags-row{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
 body:not([data-searching]) .tiles .tags-row{display:none}
@@ -530,8 +530,7 @@ form.act:has(fieldset.choices) button{position:sticky;bottom:14px}
 }
 @media (forced-colors:active){.adm th,.adm td{border:1px solid CanvasText}fieldset.choices,.act .choice label{border:1px solid CanvasText}}
 
-@media (max-width:700px){.tiles,.rows,.profiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:700px){.tiles .card i{display:none}}
+@media (max-width:700px){.tiles,.rows,.profiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles .card i{display:none}}
 [data-addr-level=full] .card i.addr,
 [data-addr-level=full] .tiles .card i.addr{display:block;order:8;max-width:none;text-align:left}
 [data-addr-level=full] .tiles .card i.addr{margin-left:0}
@@ -606,7 +605,7 @@ ol.rep-list{list-style:decimal}
 .adm-two .keycard{margin:0}
 .adm-two .keycard .badge{display:inline-block;margin:0 0 8px}
 .adm-two .keycard p{margin:0 0 6px;font-size:13px;color:var(--ink2);line-height:1.6}
-.adm-two .keycard p:last-child{margin-bottom:0}
+.adm-two .keycard p:last-child,.login-where p:last-child{margin-bottom:0}
 .adm-two .keycard code{font-size:12px;padding:1px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 
 .login{margin:0 auto;gap:20px;padding:32px;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--sh-hi)}
@@ -615,7 +614,6 @@ ol.rep-list{list-style:decimal}
 .login-lede{margin:0;font-size:14.5px;color:var(--ink2);line-height:1.65}
 .login-where{margin:4px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font-size:12.5px;color:var(--ink2);line-height:1.65}
 .login-where p{margin:0 0 8px}
-.login-where p:last-child{margin-bottom:0}
 .login-default{font-size:13px;color:var(--ink);font-weight:500}
 .login-default code{font-size:12px;padding:2px 7px;border:1px solid var(--line-s);border-radius:7px;background:var(--card);color:var(--ink);margin-left:2px}
 .login-back{max-width:460px;margin:16px auto 0;display:flex;justify-content:center}
@@ -658,7 +656,6 @@ footer p{margin:0}
 .picker-page .pick label:not(.chk){font-weight:600}
 .picker-page .pick input[name=pin]{text-align:center}
 .picker-page .pick-instant{position:relative;align-items:center}
-.picker-page .profiles .pick:hover{border-color:var(--line-s);background:var(--card-hi)}
 .picker-page .pick-instant button{position:static;width:100%}
 .picker-page .pick-instant button::after{content:"";position:absolute;inset:0;border-radius:22px}
 .picker-page .pick input::placeholder,.bookmark-header .search input::placeholder{color:var(--ink2);opacity:1}
@@ -687,7 +684,7 @@ footer p{margin:0}
 .history-page .hist>.plain:first-child{padding-top:8px}
 .history-page .hist .ops{line-height:1.75}
 
-.adm-page table.adm tbody tr:hover{background:var(--surface)}
+.adm tbody tr:hover{background:var(--surface)}
 .adm-page dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 24px;margin:12px 0 0;font-size:13px}
 .adm-page dt{color:var(--ink2)}
 .adm-page dd{margin:0;overflow-wrap:anywhere}
@@ -739,6 +736,8 @@ body:not([data-profile-view=dense]) .shell>main section>h2{color:var(--ink);font
   .picker-page .pick:not(.pick-instant) .pick-head{grid-column:1/-1}
   .picker-page .profiles button{width:auto;margin:0;align-self:end}
   .picker-page .pick-instant button{align-self:center}
+  .adm-page dl{grid-template-columns:minmax(0,1fr);gap:4px}
+  .adm-page dd{margin-bottom:12px}
 }
 @media (max-width:700px){
   body{padding:16px 12px 32px}
@@ -748,10 +747,6 @@ body:not([data-profile-view=dense]) .shell>main section>h2{color:var(--ink);font
   .utility-page>header{gap:14px;margin-bottom:20px}
   .utility-page>header nav{flex:1 1 100%}
   input[type=text],input[type=password],input[type=search],input[type=url],select,textarea{font-size:1rem!important}
-}
-@media (max-width:520px){
-  .adm-page dl{grid-template-columns:minmax(0,1fr);gap:4px}
-  .adm-page dd{margin-bottom:12px}
 }
 
 [dir=rtl] .tiles .card:not(.plain)>i{margin-left:0;margin-right:0;text-align:right}

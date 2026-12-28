@@ -1530,8 +1530,8 @@ func TestPrefsPage_主题三颗键各交自己那一档(t *testing.T) {
 // （上面那条 Fatalf 会点名），多一格是值集删了档而测试还留着。
 var wantLabel = map[string]string{
 	"auto":  "跟随系统",
-	"dark":  "暗色",
-	"light": "亮色",
+	"dark":  "深色",
+	"light": "浅色",
 }
 
 // htmlHead 只截 <style> 之前的部分：内联 CSS 有几 KB，整页打进失败输出没人看得下去，

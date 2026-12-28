@@ -18,7 +18,7 @@ func Test设置面板的分节标题(t *testing.T) {
 	for _, chunk := range strings.Split(body, `<h3 class="prefs-sec">`)[1:] {
 		heads = append(heads, chunk[:strings.Index(chunk, "</h3>")])
 	}
-	want := []string{"通用", "外观", "打开书签", "分组", "备份与历史", "我的 PIN"}
+	want := []string{"通用", "外观", "打开书签", "分组管理", "备份与历史", "访问 PIN"}
 	if !slices.Equal(heads, want) {
 		t.Fatalf("面板分节标题 = %q，期望 %q", heads, want)
 	}
